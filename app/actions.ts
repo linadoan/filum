@@ -18,7 +18,16 @@ async function siteUrl() {
 }
 
 /** Waitlist sign-up: student email → magic link. Other email → needs an invite code first. */
-export async function joinWaitlist(_prev: JoinState, formData: FormData): Promise<JoinState> {
+export async function joinWaitlist(prev: JoinState, formData: FormData): Promise<JoinState> {
+  try {
+    return await join(prev, formData);
+  } catch (e) {
+    console.error('[joinWaitlist]', e);
+    return { status: 'error', message: 'Something went wrong on our side. Please try again in a moment.' };
+  }
+}
+
+async function join(_prev: JoinState, formData: FormData): Promise<JoinState> {
   const email = String(formData.get('email') || '').trim().toLowerCase();
   const invite = String(formData.get('invite') || '').trim().toUpperCase();
   if (!EMAIL_RE.test(email)) return { status: 'error', message: 'Please enter a valid email address.' };
@@ -29,7 +38,10 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
   if (!student) {
     if (!invite) return { status: 'needInvite', email };
     const { data: valid, error } = await supabase.rpc('check_invite', { p_code: invite });
-    if (error) return { status: 'error', email, message: 'Something went wrong. Please try again.' };
+    if (error) {
+      console.error('[joinWaitlist] check_invite', error.code, error.message);
+      return { status: 'error', email, message: 'Something went wrong. Please try again.' };
+    }
     if (!valid) return { status: 'needInvite', email, message: 'This invite code is not valid or has already been used.' };
   }
 
@@ -41,7 +53,10 @@ export async function joinWaitlist(_prev: JoinState, formData: FormData): Promis
       data: student ? {} : { invite_code: invite },
     },
   });
-  if (error) return { status: 'error', email, message: 'We could not send the email. Please try again in a minute.' };
+  if (error) {
+    console.error('[joinWaitlist] signInWithOtp', error.status, error.code, error.message);
+    return { status: 'error', email, message: 'We could not send the email. Please try again in a minute.' };
+  }
   return { status: 'sent', email };
 }
 

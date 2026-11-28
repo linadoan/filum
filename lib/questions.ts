@@ -1,0 +1,48 @@
+/** Optional "better matches" questionnaire – choice based. Shared by the form and the server action. */
+export type Question = {
+  key: string;
+  label: string;
+  hint?: string;
+  type: 'single' | 'multi' | 'range' | 'text';
+  options?: string[];
+  max?: number; // for multi
+};
+
+const AGES = Array.from({ length: 18 }, (_, i) => String(18 + i)); // 18–35
+
+export const LONG_QUESTIONS: Question[] = [
+  {
+    key: 'values', label: 'What matters most to you?', hint: 'Pick up to 3', type: 'multi', max: 3,
+    options: ['Honesty', 'Humour', 'Kindness', 'Ambition', 'Family', 'Adventure', 'Creativity', 'Loyalty', 'Independence', 'Curiosity', 'Sustainability', 'Faith'],
+  },
+  {
+    key: 'interests', label: 'What are you into?', hint: 'Pick up to 5', type: 'multi', max: 5,
+    options: ['Sports & fitness', 'Hiking & outdoors', 'Music & concerts', 'Art & museums', 'Film & series', 'Reading', 'Cooking & food', 'Travel', 'Gaming', 'Going out & clubbing', 'Fashion', 'Tech', 'Politics & society', 'Volunteering', 'Photography', 'Dancing'],
+  },
+  {
+    key: 'weekend', label: 'Your ideal weekend', type: 'single',
+    options: ['Out late with friends', 'Nature & sport', 'Cosy at home', 'Cafés, city & culture', 'A spontaneous trip'],
+  },
+  { key: 'energy', label: 'Your social battery', type: 'single', options: ['Introvert', 'Somewhere in between', 'Extrovert'] },
+  {
+    key: 'humour', label: 'Your humour', hint: 'Pick up to 2', type: 'multi', max: 2,
+    options: ['Dry & sarcastic', 'Silly & goofy', 'Dark', 'Witty wordplay', 'Wholesome'],
+  },
+  {
+    key: 'cared_for', label: 'What makes you feel cared for?', type: 'single',
+    options: ['Quality time', 'Kind words', 'Thoughtful little gestures', 'Physical closeness', 'Someone helping out'],
+  },
+  {
+    key: 'first_date', label: 'Your ideal first date', type: 'single',
+    options: ['Coffee & a walk', 'Drinks at a bar', 'Dinner', 'Museum or exhibition', 'Something active', 'Picnic at the Isar'],
+  },
+  { key: 'smoking', label: 'Smoking', type: 'single', options: ['Never', 'Socially', 'Yes'] },
+  { key: 'drinking', label: 'Drinking', type: 'single', options: ['Never', 'Sometimes', 'Often'] },
+  { key: 'going_out', label: 'How often do you go out?', type: 'single', options: ['Rarely', 'Sometimes', 'Every weekend'] },
+  { key: 'age_range', label: 'Age range you’d like to meet', type: 'range', options: AGES },
+  {
+    key: 'dealbreakers', label: 'Dealbreakers', hint: 'Pick any', type: 'multi', max: 6,
+    options: ['Smoking', 'Different relationship goals', 'Wants kids soon', 'Doesn’t want kids ever', 'Very different political views', 'No sense of humour'],
+  },
+  { key: 'note', label: 'Anything else we should know?', hint: 'Optional, one or two sentences', type: 'text' },
+];

@@ -1,39 +1,84 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { saveLongAnswers, type ProfileState } from '@/app/actions';
+import { LONG_QUESTIONS } from '@/lib/questions';
 
-const QUESTIONS: { key: string; label: string; placeholder: string; options?: string[] }[] = [
-  { key: 'values', label: 'What matters most to you?', placeholder: 'Honesty, family, ambition, kindness…' },
-  { key: 'hobbies', label: 'What do you love doing?', placeholder: 'Climbing, jazz bars, cooking for friends…' },
-  { key: 'weekend', label: 'Your typical weekend', placeholder: 'Isar with friends, then a long dinner…' },
-  { key: 'type', label: 'Your type, in your own words', placeholder: 'Funny, curious, a bit chaotic…' },
-  { key: 'dealbreakers', label: 'Dealbreakers', placeholder: 'Rudeness to waiters, no sense of humour…' },
-  { key: 'smoking', label: 'Smoking', placeholder: '', options: ['Never', 'Sometimes', 'Yes'] },
-  { key: 'going_out', label: 'How often do you go out?', placeholder: '', options: ['Rarely', 'Sometimes', 'Every weekend'] },
-  { key: 'first_date', label: 'Your ideal first date', placeholder: 'Coffee and a walk through the Englischer Garten…' },
-];
+type Answers = Record<string, string | string[]>;
 
-export default function LongForm({ initial }: { initial: Record<string, string> }) {
+export default function LongForm({ initial }: { initial: Answers }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveLongAnswers, {});
+  const [picked, setPicked] = useState<Record<string, string[]>>(() => {
+    const p: Record<string, string[]> = {};
+    LONG_QUESTIONS.forEach((q) => {
+      if (q.type === 'multi') p[q.key] = Array.isArray(initial[q.key]) ? (initial[q.key] as string[]) : [];
+    });
+    return p;
+  });
+  const range = (initial.age_range as string[] | undefined) || [];
+
+  const toggle = (key: string, value: string, max: number) =>
+    setPicked((p) => {
+      const cur = p[key] || [];
+      if (cur.includes(value)) return { ...p, [key]: cur.filter((v) => v !== value) };
+      if (cur.length >= max) return p;
+      return { ...p, [key]: [...cur, value] };
+    });
+
   return (
     <form action={action}>
-      {QUESTIONS.map((q) =>
-        q.options ? (
-          <label key={q.key} className="field">
-            <span>{q.label}</span>
-            <select name={q.key} defaultValue={initial[q.key] || ''}>
-              <option value="">–</option>
-              {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </label>
-        ) : (
-          <label key={q.key} className="field">
-            <span>{q.label}</span>
-            <textarea name={q.key} maxLength={1000} placeholder={q.placeholder} defaultValue={initial[q.key] || ''} />
-          </label>
-        ),
-      )}
+      {LONG_QUESTIONS.map((q) => (
+        <fieldset key={q.key} className="field">
+          <legend>
+            {q.label}
+            {q.hint && <em className="q-hint"> · {q.hint}</em>}
+          </legend>
+
+          {q.type === 'single' && (
+            <div className="chips">
+              {q.options!.map((o) => (
+                <label key={o} className="chip">
+                  <input type="radio" name={q.key} value={o} defaultChecked={initial[q.key] === o} />
+                  <span>{o}</span>
+                </label>
+              ))}
+            </div>
+          )}
+
+          {q.type === 'multi' && (
+            <div className="chips">
+              {q.options!.map((o) => {
+                const on = picked[q.key]?.includes(o);
+                const full = !on && (picked[q.key]?.length || 0) >= (q.max || 99);
+                return (
+                  <label key={o} className={`chip ${full ? 'chip-off' : ''}`}>
+                    <input type="checkbox" name={q.key} value={o} checked={!!on} disabled={full} onChange={() => toggle(q.key, o, q.max || 99)} />
+                    <span>{o}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          {q.type === 'range' && (
+            <div className="range-row">
+              <select name="age_min" aria-label="Minimum age" defaultValue={range[0] || ''}>
+                <option value="">from</option>
+                {q.options!.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <span>to</span>
+              <select name="age_max" aria-label="Maximum age" defaultValue={range[1] || ''}>
+                <option value="">to</option>
+                {q.options!.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
+          )}
+
+          {q.type === 'text' && (
+            <input type="text" name={q.key} maxLength={280} defaultValue={(initial[q.key] as string) || ''} className="text-in" />
+          )}
+        </fieldset>
+      ))}
       {state.error && <p className="form-msg err" role="alert" style={{ textAlign: 'left', margin: '0 0 16px' }}>{state.error}</p>}
       <button className="btn" type="submit" disabled={pending}>{pending ? 'Saving…' : 'Save answers'}</button>
     </form>

@@ -19,8 +19,8 @@ export default async function More() {
         <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px', marginBottom: 16 }}>
           A little <span className="serif-i">more about you.</span>
         </h1>
-        <p className="lead" style={{ margin: '0 0 32px' }}>The more you share, the better your first match. Skip anything you like.</p>
-        <LongForm initial={(profile.long_answers as Record<string, string>) || {}} />
+        <p className="lead" style={{ margin: '0 0 32px' }}>Just tap what fits – about two minutes. Skip anything you like.</p>
+        <LongForm initial={(profile.long_answers as Record<string, string | string[]>) || {}} />
       </div>
     </AppShell>
   );

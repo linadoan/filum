@@ -53,7 +53,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
 
         <h2 className="h3" style={{ marginTop: 40 }}>Better matches?</h2>
         <p style={{ margin: '0 0 24px', color: 'var(--ink-soft)' }}>
-          {hasLong ? 'You can update your extra answers any time.' : 'Five more minutes, much more accurate first match.'}
+          {hasLong ? 'You can update your extra answers any time.' : 'Two minutes of tapping, a much more accurate first match.'}
         </p>
         <a className="btn" href="/onboarding/more">{hasLong ? 'Edit my answers' : 'Answer a few more questions'}</a>
 

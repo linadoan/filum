@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
 import { studentInstitution } from '@/lib/domains';
+import { LONG_QUESTIONS } from '@/lib/questions';
 
 export type ProfileState = { error?: string };
 
@@ -65,11 +66,21 @@ export async function saveLongAnswers(_prev: ProfileState, formData: FormData): 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/');
 
-  const keys = ['values', 'hobbies', 'weekend', 'type', 'dealbreakers', 'smoking', 'going_out', 'first_date'];
-  const answers: Record<string, string> = {};
-  for (const k of keys) {
-    const v = String(formData.get(k) || '').trim().slice(0, 1000);
-    if (v) answers[k] = v;
+  const answers: Record<string, string | string[]> = {};
+  for (const q of LONG_QUESTIONS) {
+    if (q.type === 'single') {
+      const v = String(formData.get(q.key) || '');
+      if (q.options!.includes(v)) answers[q.key] = v;
+    } else if (q.type === 'multi') {
+      const vs = formData.getAll(q.key).map(String).filter((v) => q.options!.includes(v)).slice(0, q.max || 99);
+      if (vs.length) answers[q.key] = vs;
+    } else if (q.type === 'range') {
+      const a = Number(formData.get('age_min')), b = Number(formData.get('age_max'));
+      if (a >= 18 && b <= 35 && a <= b) answers[q.key] = [String(a), String(b)];
+    } else {
+      const v = String(formData.get(q.key) || '').trim().slice(0, 280);
+      if (v) answers[q.key] = v;
+    }
   }
   const { error } = await supabase
     .from('profiles')

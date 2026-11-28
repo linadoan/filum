@@ -206,3 +206,16 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
   .ticket-stack { height: 400px; }
   .ticket-body { display: none; }
 }
+
+/* Choice chips (questionnaire) */
+.q-hint { font-style: normal; text-transform: none; letter-spacing: 0; font-family: var(--f-sans); font-size: 13px; color: var(--petrol); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip span { display: inline-block; padding: 8px 16px; border: 1px solid rgba(26, 20, 20, .3); border-radius: 999px; background: #fff; font-size: 15px; line-height: 22px; transition: background .15s, color .15s, border-color .15s; user-select: none; }
+.chip input:checked + span { background: var(--red); border-color: var(--red); color: var(--beige); }
+.chip input:focus-visible + span { outline: 2px solid var(--petrol); outline-offset: 2px; }
+.chip-off span { opacity: .4; }
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-row select, .text-in { padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(26, 20, 20, .35); background: #fff; font: inherit; color: var(--ink); }
+.text-in { width: 100%; }

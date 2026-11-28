@@ -91,29 +91,39 @@ export default function Landing() {
     };
   }, []);
 
-  // Scroll-driven story + ticket stack
+  // Scroll-driven story + ticket stack (throttled to one update per frame, only when values change)
   useEffect(() => {
+    let raf = 0;
+    let last = { prog: -1, top: -1, f: -1 };
     const measure = () => {
+      raf = 0;
       const vh = window.innerHeight || 800;
+      let p = last.prog;
       if (storyRef.current) {
         const r = storyRef.current.getBoundingClientRect();
-        setProg(clamp((vh * 0.8 - r.top) / (r.height * 0.75)));
+        p = Math.round(clamp((vh * 0.8 - r.top) / (r.height * 0.75)) * 200) / 200;
       }
+      let top = last.top, f = last.f;
       if (benRef.current && stickyRef.current) {
         const b = benRef.current.getBoundingClientRect();
         const el = stickyRef.current;
         const stick = parseFloat(getComputedStyle(el).top) || 0;
         const bp = clamp((stick - b.top) / Math.max(1, b.height - el.offsetHeight));
-        const top = Math.min(3, Math.floor(bp * 4));
-        setBen({ top, f: clamp(bp * 4 - top) });
+        top = Math.min(3, Math.floor(bp * 4));
+        f = Math.round(clamp(bp * 4 - top) * 50) / 50;
       }
+      if (p !== last.prog) setProg(p);
+      if (top !== last.top || f !== last.f) setBen({ top, f });
+      last = { prog: p, top, f };
     };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(measure); };
     measure();
-    window.addEventListener('scroll', measure, { passive: true });
-    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
-      window.removeEventListener('scroll', measure);
-      window.removeEventListener('resize', measure);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
   }, []);
 
@@ -138,24 +148,6 @@ export default function Landing() {
 
   return (
     <div className="root">
-      {/* Paper texture + grain */}
-      <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 40, opacity: 0.55 }}>
-        <filter id="paper" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves={5} result="n" />
-          <feDiffuseLighting in="n" lightingColor="#ffffff" surfaceScale={1.6}>
-            <feDistantLight azimuth={45} elevation={58} />
-          </feDiffuseLighting>
-        </filter>
-        <rect width="100%" height="100%" filter="url(#paper)" />
-      </svg>
-      <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 41, opacity: 0.12 }}>
-        <filter id="grain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={3} stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#grain)" />
-      </svg>
-
       {/* Cursor */}
       <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 60, mixBlendMode: 'normal' }}>
         <polyline ref={trailRef} fill="none" stroke="#A3202E" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
@@ -258,7 +250,7 @@ export default function Landing() {
           <div className="ticket-stack">
             {TICKETS.map((t, i) => (
               <div key={t.no} className="ticket" style={cardStyle(i)} aria-hidden={i !== ben.top}>
-                <div className="ticket-main" style={{ background: t.bg }}>
+                <div className="ticket-main" style={{ backgroundColor: t.bg }}>
                   <div className="ticket-top">
                     <span className="admit">ADMIT TWO</span>
                     <span className="ticket-no">Nº {t.no} / 04</span>

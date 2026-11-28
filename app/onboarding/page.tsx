@@ -12,7 +12,8 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/#waitlist');
 
-  const { data: profile } = await supabase.from('profiles').select('first_name, long_answers').eq('id', user.id).maybeSingle();
+  const { data: profile, error: profileError } = await supabase.from('profiles').select('first_name, long_answers').eq('id', user.id).maybeSingle();
+  if (profileError) console.error('[onboarding] select profile', profileError.code, profileError.message);
 
   if (!profile) {
     return (

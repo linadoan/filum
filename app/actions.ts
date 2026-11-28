@@ -50,7 +50,10 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     verified_via: verifiedVia,
     sensitive_consent_at: new Date().toISOString(),
   });
-  if (error && error.code !== '23505') return { error: 'Saving failed. Please try again.' };
+  if (error && error.code !== '23505') {
+    console.error('[saveProfile] insert', error.code, error.message, error.details);
+    return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };
+  }
 
   await supabase.rpc('ensure_my_invites');
   redirect('/onboarding');
@@ -72,7 +75,10 @@ export async function saveLongAnswers(_prev: ProfileState, formData: FormData): 
     .from('profiles')
     .update({ long_answers: answers, updated_at: new Date().toISOString() })
     .eq('id', user.id);
-  if (error) return { error: 'Saving failed. Please try again.' };
+  if (error) {
+    console.error('[saveLongAnswers] update', error.code, error.message);
+    return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };
+  }
   redirect('/onboarding?long=done');
 }
 

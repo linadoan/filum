@@ -13,7 +13,7 @@ Next.js (App Router) · Supabase (auth + database) · Resend (emails) · Vercel 
 
 ## Setup (once)
 
-1. **Database** – Supabase → SQL Editor → paste and run `supabase/migrations/0001_init.sql`.
+1. **Database** – Supabase → SQL Editor → run the files in `supabase/migrations/` in order (0001, 0002, 0003).
 2. **Auth URLs** – Supabase → Authentication → URL Configuration
    - Site URL: `https://findfilum.com`
    - Redirect URLs: `https://findfilum.com/**`, `http://localhost:3000/**`, `https://*-linadoan.vercel.app/**`

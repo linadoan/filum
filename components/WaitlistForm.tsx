@@ -45,7 +45,8 @@ export default function WaitlistForm() {
   if (state.status === 'sent') {
     return (
       <div role="status">
-        <p className="form-msg ok">Check your inbox at {state.email} – click the link to finish signing up.</p>
+        <p className="form-msg ok">Check your inbox at {state.email} – tap the link, or enter the code from the email here:</p>
+        <CodeForm email={state.email || ''} />
         <p className="form-msg">
           Nothing there after a few minutes? Check your <b>spam or junk folder</b> and mark the email as “not spam”, so the next one lands in your inbox.
         </p>
@@ -83,6 +84,37 @@ export default function WaitlistForm() {
           No student email? Ask a friend who’s in for one of their <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>two invites</span>.
         </p>
       )}
+    </>
+  );
+}
+
+function CodeForm({ email }: { email: string }) {
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    const code = new FormData(e.currentTarget).get('code');
+    try {
+      const res = await fetch('/api/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, code }) });
+      const r = await res.json();
+      if (r.ok) window.location.href = '/onboarding';
+      else setMsg(r.message);
+    } catch {
+      setMsg('No connection. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <form onSubmit={onSubmit} className="join-form" style={{ marginTop: 16 }}>
+        <label htmlFor="code" className="sr-only">Code</label>
+        <input id="code" name="code" className="input" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" required maxLength={10} style={{ letterSpacing: '.3em', textAlign: 'center' }} />
+        <button className="btn" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+      </form>
+      {msg && <p className="form-msg err" role="alert">{msg}</p>}
     </>
   );
 }

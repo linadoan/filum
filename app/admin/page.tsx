@@ -1,11 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+import { isTeam } from '@/lib/team';
 import { computeMatches, markReportHandled, saveDrop, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
 
 export const dynamic = 'force-dynamic';
 
-type Row = { gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string; source?: string | null; heard_from?: string | null; paused?: boolean };
+type Row = { email: string; gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string; source?: string | null; heard_from?: string | null; paused?: boolean };
 
 export default async function Admin() {
   const supabase = await supabaseServer();
@@ -18,7 +19,9 @@ export default async function Admin() {
     .from('profiles')
     .select('*')
     .order('created_at', { ascending: false });
-  const rows = (data || []) as Row[];
+  const all = (data || []) as Row[];
+  const rows = all.filter((r) => !isTeam(r.email));
+  const team = all.length - rows.length;
 
   const total = rows.length;
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
@@ -72,7 +75,7 @@ export default async function Admin() {
       </div>
       <h2 className="h3">Where they came from</h2>
       <p style={{ margin: '0 0 16px', color: 'var(--ink-soft)' }}>
-        Link: findfilum.com/?src=tiktok, ?src=insta, ?src=lmu-flyer … (first visit counts). Self-reported: “How did you hear about us?”. {paused} paused.
+        Link: findfilum.com/?src=tiktok, ?src=insta, ?src=lmu-flyer … (first visit counts). Self-reported: “How did you hear about us?”. {paused} paused. {team} team account(s) left out of all numbers and matching.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24, marginBottom: 32 }}>
         <table className="data">

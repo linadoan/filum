@@ -1,7 +1,7 @@
 import 'server-only';
 import { headers } from 'next/headers';
 import { cleanSource } from '@/lib/sources';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { isStudentEmail } from '@/lib/domains';
 
 export type JoinState = { status: 'idle' | 'sent' | 'needInvite' | 'error'; message?: string; email?: string };
@@ -33,8 +33,13 @@ async function join(formData: FormData): Promise<JoinState> {
 
   const supabase = await supabaseServer();
   const student = isStudentEmail(email);
-
+  let member = false;
   if (!student) {
+    const { data } = await supabaseAdmin().from('profiles').select('id').eq('email', email).maybeSingle();
+    member = !!data;
+  }
+
+  if (!student && !member) {
     if (!invite) return { status: 'needInvite', email };
     const { data: valid, error } = await supabase.rpc('check_invite', { p_code: invite });
     if (error) {
@@ -49,7 +54,7 @@ async function join(formData: FormData): Promise<JoinState> {
     options: {
       emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding`,
       shouldCreateUser: true,
-      data: { ...(student ? {} : { invite_code: invite }), source: cleanSource(String(formData.get('src') || '')) },
+      data: { ...(student || member ? {} : { invite_code: invite }), source: cleanSource(String(formData.get('src') || '')) },
     },
   });
   if (error) {

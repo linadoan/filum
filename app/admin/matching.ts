@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { feedbackHtml, feedbackSubject, feedbackText, matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
 import { matchUrl } from '@/lib/match-token';
+import { isTeam } from '@/lib/team';
 import { pairKey, runMatching, type MatchProfile, type MatchResult } from '@/lib/matching';
 
 export async function assertAdmin() {
@@ -30,7 +31,7 @@ export async function computeMatches(): Promise<{ result: MatchResult; names: Re
   if (error) throw new Error(error.message);
   const previous = new Set((past || []).map((m) => pairKey(m.user_a, m.user_b)));
   const alreadySaved = (past || []).filter((m) => m.week === week).length;
-  const active = (profiles || []).filter((p) => !p.paused);
+  const active = (profiles || []).filter((p) => !p.paused && !isTeam(p.email));
   const result = runMatching(active as MatchProfile[], previous);
   const names = Object.fromEntries((profiles || []).map((p) => [p.id, `${p.first_name}, ${p.age}`]));
   return { result, names, week, alreadySaved };

@@ -48,7 +48,8 @@ const TICKETS = [
 const TILT = [-2.2, 1.6, -1.1, 2.3];
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-export default function Landing() {
+export default function Landing({ member = null }: { member?: { name: string | null } | null }) {
+  const cta = member ? { href: member.name ? '/account' : '/onboarding', label: member.name ? 'My profile' : 'Finish sign-up' } : null;
   const [introOn, setIntroOn] = useState(true);
   const [prog, setProg] = useState(0); // story progress 0..1
   const [ben, setBen] = useState({ top: 0, f: 0 }); // ticket index + progress within step
@@ -172,7 +173,7 @@ export default function Landing() {
           <a href="#story">The story</a>
           <a href="#benefits">Why Filum</a>
           <a href="#how">How it works</a>
-          <a className="btn btn-sm" href="#waitlist">Join waitlist</a>
+          <a className="btn btn-sm" href={cta?.href || '#waitlist'}>{cta?.label || 'Join waitlist'}</a>
         </nav>
       </header>
 
@@ -195,7 +196,7 @@ export default function Landing() {
             Real dates with fellow students. No swiping, no chatting – one match every Thursday, picked for you.
           </p>
           <div className="hero-ctas" style={{ marginTop: 48, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-            <a className="btn" href="#waitlist">Join the waitlist</a>
+            <a className="btn" href={cta?.href || '#waitlist'}>{cta?.label || 'Join the waitlist'}</a>
             <a className="link-line" href="#story">Read the story</a>
           </div>
         </div>
@@ -312,10 +313,22 @@ export default function Landing() {
         <h2 className="h2" style={{ maxWidth: 880, margin: '0 auto' }}>
           Your other half is <span className="serif-i">already waiting.</span>
         </h2>
-        <p className="lead" style={{ margin: '24px auto 0', maxWidth: 480 }}>
-          Sign up and be part of the first drop. <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
-        </p>
-        <WaitlistForm />
+        {member ? (
+          <>
+            <p className="lead" style={{ margin: '24px auto 32px', maxWidth: 480 }}>
+              {member.name ? <>You’re in, {member.name}. Next drop: Thursday, 7 pm.</> : 'You’re almost in – just a few questions left.'}
+            </p>
+            <a className="btn" href={cta!.href}>{cta!.label}</a>
+          </>
+        ) : (
+          <>
+            <p className="lead" style={{ margin: '24px auto 0', maxWidth: 480 }}>
+              Sign up and be part of the first drop. <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
+            </p>
+            <WaitlistForm />
+            <p className="form-msg" style={{ marginTop: 8 }}>Already joined? Enter your email again to sign in.</p>
+          </>
+        )}
       </section>
 
       {/* Footer */}

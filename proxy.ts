@@ -6,11 +6,12 @@ export async function proxy(request: NextRequest) {
   // Fallback: if Supabase sent the visitor to the homepage with a login code, finish the login.
   if (request.nextUrl.pathname === '/') {
     const code = request.nextUrl.searchParams.get('code');
-    if (!code) return NextResponse.next();
+    if (code) {
     const url = request.nextUrl.clone();
     url.pathname = '/auth/callback';
     url.search = `?code=${encodeURIComponent(code)}&next=/onboarding`;
     return NextResponse.redirect(url);
+    }
   }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(

@@ -17,8 +17,7 @@ const ticket = (cells: [string, string][]) =>
 
 function layout(card: string, footer: string) {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><title>Filum</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&amp;family=Instrument+Serif:ital@1&amp;family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><title>Filum</title><style>@font-face{font-family:'Unbounded';src:url(https://findfilum.com/fonts/unbounded-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Unbounded';src:url(https://findfilum.com/fonts/unbounded-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'Instrument Serif';src:url(https://findfilum.com/fonts/instrument-serif-latin-400-italic.woff2) format('woff2');font-style:italic}@font-face{font-family:'Instrument Sans';src:url(https://findfilum.com/fonts/instrument-sans-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Instrument Sans';src:url(https://findfilum.com/fonts/instrument-sans-latin-600-normal.woff2) format('woff2');font-weight:600}</style></head>
 <body style="margin:0;padding:0;background-color:#EFE6D8;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#EFE6D8;"><tr><td align="center" style="padding:40px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">

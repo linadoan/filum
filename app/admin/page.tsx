@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
-import { computeMatches, saveDrop } from './matching';
+import { computeMatches, saveDrop, sendMatchEmails, sendTestEmail } from './matching';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +36,11 @@ export default async function Admin() {
   let matching: Awaited<ReturnType<typeof computeMatches>> | null = null;
   let matchErr = '';
   try { matching = await computeMatches(); } catch (e) { matchErr = (e as Error).message; }
+  let unsent = 0;
+  if (matching?.alreadySaved) {
+    const { count } = await supabaseAdmin().from('matches').select('id', { count: 'exact', head: true }).eq('week', matching.week).is('emailed_at', null);
+    unsent = count || 0;
+  }
 
   return (
     <AppShell>
@@ -68,7 +73,14 @@ export default async function Admin() {
             {matching.result.candidateEdges} possible pairs after filters
           </p>
           {matching.alreadySaved > 0 ? (
-            <p className="form-msg">Saved: {matching.alreadySaved} pairs for this week. The preview below shows what a re-run would give.</p>
+            <>
+              <p className="form-msg">Saved: {matching.alreadySaved} pairs for this week · {matching.alreadySaved - unsent} emailed. The preview below shows what a re-run would give.</p>
+              {unsent > 0 && (
+                <form action={sendMatchEmails}>
+                  <button className="btn" type="submit">Send match emails ({unsent * 2} people)</button>
+                </form>
+              )}
+            </>
           ) : (
             matching.result.pairs.length > 0 && (
               <form action={saveDrop}>
@@ -76,6 +88,9 @@ export default async function Admin() {
               </form>
             )
           )}
+          <form action={sendTestEmail} style={{ margin: '12px 0' }}>
+            <button className="btn btn-sm" type="submit">Send test email to me</button>
+          </form>
           <table className="data">
             <thead><tr><th>Pair</th><th>Score</th><th>Why</th><th>Starter</th></tr></thead>
             <tbody>

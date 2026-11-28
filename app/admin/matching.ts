@@ -2,6 +2,7 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+import { matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
 import { pairKey, runMatching, type MatchProfile, type MatchResult } from '@/lib/matching';
 
 export async function assertAdmin() {
@@ -45,4 +46,58 @@ export async function saveDrop(): Promise<void> {
     if (error) throw new Error(error.message);
   }
   revalidatePath('/admin');
+}
+
+
+type P = { id: string; email: string; first_name: string; age: number; university: string | null; verified_via: string };
+type M = { id: string; user_a: string; user_b: string; score: number; reasons: string[]; starter: string | null; week: string };
+
+function mailsFor(m: M, people: Map<string, P>) {
+  const a = people.get(m.user_a), b = people.get(m.user_b);
+  if (!a || !b) return [];
+  const one = (to: P, other: P) => {
+    const data: MatchMail = {
+      toName: to.first_name, partnerName: other.first_name, partnerAge: other.age,
+      partnerUni: other.verified_via === 'invite' ? null : other.university,
+      reasons: m.reasons, starter: m.starter || '', score: m.score, week: m.week,
+    };
+    return { to: to.email, subject: matchSubject(data), html: matchHtml(data), text: matchText(data) };
+  };
+  return [one(a, b), one(b, a)];
+}
+
+/** Send this week's saved, not yet emailed matches. Safe to press twice. */
+export async function sendMatchEmails(): Promise<void> {
+  await assertAdmin();
+  const db = supabaseAdmin();
+  const week = await dropWeek();
+  const { data: matches, error } = await db.from('matches').select('id, user_a, user_b, score, reasons, starter, week').eq('week', week).is('emailed_at', null);
+  if (error) throw new Error(error.message);
+  if (!matches?.length) return;
+  const ids = [...new Set(matches.flatMap((m) => [m.user_a, m.user_b]))];
+  const { data: profiles } = await db.from('profiles').select('id, email, first_name, age, university, verified_via').in('id', ids);
+  const people = new Map((profiles || []).map((p) => [p.id, p as P]));
+  for (const m of matches as M[]) {
+    await sendBatch(mailsFor(m, people));
+    await db.from('matches').update({ emailed_at: new Date().toISOString() }).eq('id', m.id);
+  }
+  revalidatePath('/admin');
+}
+
+/** Send one sample match email (first pair of the preview) to the signed-in admin. */
+export async function sendTestEmail(): Promise<void> {
+  await assertAdmin();
+  const { data: { user } } = await (await supabaseServer()).auth.getUser();
+  const { result, week } = await computeMatches();
+  const { data: me } = await supabaseAdmin().from('profiles').select('first_name').eq('id', user!.id).maybeSingle();
+  const toName = me?.first_name || 'there';
+  const p = result.pairs[0];
+  const data: MatchMail = p
+    ? { toName, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
+    : { toName, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
+  if (p) {
+    const { data: other } = await supabaseAdmin().from('profiles').select('first_name, age, university').eq('id', p.b).single();
+    Object.assign(data, { partnerName: other?.first_name || 'Alex', partnerAge: other?.age || 24, partnerUni: other?.university || null });
+  } else Object.assign(data, { partnerName: 'Alex', partnerAge: 24, partnerUni: 'LMU München' });
+  await sendBatch([{ to: user!.email!, subject: '[Test] ' + matchSubject(data), html: matchHtml(data), text: matchText(data) }]);
 }

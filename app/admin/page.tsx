@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+import { computeMatches, saveDrop } from './matching';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,10 @@ export default async function Admin() {
     byUni.set(k, (byUni.get(k) || 0) + 1);
   });
 
+  let matching: Awaited<ReturnType<typeof computeMatches>> | null = null;
+  let matchErr = '';
+  try { matching = await computeMatches(); } catch (e) { matchErr = (e as Error).message; }
+
   return (
     <AppShell>
       <p className="eyebrow">Admin</p>
@@ -53,6 +58,42 @@ export default async function Admin() {
           ))}
         </tbody>
       </table>
+
+      <h2 className="h3" style={{ marginTop: 48 }}>Matching preview</h2>
+      {matchErr && <p className="form-msg err">Matching failed: {matchErr} (migration 0004 run?)</p>}
+      {matching && (
+        <>
+          <p>
+            Drop on <b>{matching.week}</b> · {matching.result.pairs.length} pairs · {matching.result.unmatched.length} unmatched ·{' '}
+            {matching.result.candidateEdges} possible pairs after filters
+          </p>
+          {matching.alreadySaved > 0 ? (
+            <p className="form-msg">Saved: {matching.alreadySaved} pairs for this week. The preview below shows what a re-run would give.</p>
+          ) : (
+            matching.result.pairs.length > 0 && (
+              <form action={saveDrop}>
+                <button className="btn" type="submit">Save as this week’s drop</button>
+              </form>
+            )
+          )}
+          <table className="data">
+            <thead><tr><th>Pair</th><th>Score</th><th>Why</th><th>Starter</th></tr></thead>
+            <tbody>
+              {matching.result.pairs.map((p) => (
+                <tr key={p.a + p.b}>
+                  <td>{matching!.names[p.a]} × {matching!.names[p.b]}</td>
+                  <td>{p.score}</td>
+                  <td>{p.reasons.join(' ')}</td>
+                  <td>{p.starter}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {matching.result.unmatched.length > 0 && (
+            <p>Unmatched: {matching.result.unmatched.map((id) => matching!.names[id]).join(' · ')}</p>
+          )}
+        </>
+      )}
     </AppShell>
   );
 }

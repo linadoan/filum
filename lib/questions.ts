@@ -38,12 +38,15 @@ export const LONG_QUESTIONS: Question[] = [
     options: ['Coffee & a walk', 'Drinks at a bar', 'Dinner', 'Museum or exhibition', 'Something active', 'Picnic at the Isar'],
   },
   { key: 'smoking', label: 'Smoking', type: 'single', options: ['Never', 'Socially', 'Yes'] },
+  { key: 'match_smoking', label: 'Does it matter to you if your match smokes differently?', type: 'single', options: ['Doesn’t matter', 'A little', 'A lot'] },
   { key: 'drinking', label: 'Drinking', type: 'single', options: ['Never', 'Sometimes', 'Often'] },
+  { key: 'match_drinking', label: 'Does it matter to you if your match drinks differently?', type: 'single', options: ['Doesn’t matter', 'A little', 'A lot'] },
   { key: 'going_out', label: 'How often do you go out?', type: 'single', options: ['Rarely', 'Sometimes', 'Every weekend'] },
+  { key: 'kids', label: 'Kids one day?', type: 'single', options: ['Want kids', 'Don’t want kids', 'Not sure yet'] },
   { key: 'age_range', label: 'Age range you’d like to meet', type: 'range', options: AGES },
   {
-    key: 'dealbreakers', label: 'Dealbreakers', hint: 'Pick any', type: 'multi', max: 6,
-    options: ['Smoking', 'Different relationship goals', 'Wants kids soon', 'Doesn’t want kids ever', 'Very different political views', 'No sense of humour'],
+    key: 'dealbreakers', label: 'Dealbreakers', hint: 'Pick any – we’ll never match you with someone who has these', type: 'multi', max: 6,
+    options: ['Smoking', 'Drinks often', 'Different relationship goals', 'Doesn’t want kids', 'Definitely wants kids', 'Very different going-out habits'],
   },
   { key: 'note', label: 'Anything else we should know?', hint: 'Optional, one or two sentences', type: 'text' },
 ];

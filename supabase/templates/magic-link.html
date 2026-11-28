@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Filum</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&amp;family=Instrument+Serif:ital@1&amp;family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background-color:#EFE6D8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#EFE6D8;">
+  <tr>
+    <td align="center" style="padding:40px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <!-- Logo -->
+        <tr>
+          <td align="center" style="padding:0 0 24px;">
+            <img src="https://findfilum.com/email-mark.png" width="56" height="56" alt="" style="display:block;border:0;">
+            <div style="margin-top:12px;font-family:'Unbounded',Helvetica,Arial,sans-serif;font-weight:600;font-size:16px;line-height:24px;letter-spacing:3px;color:#6B0F1A;">FILUM</div>
+          </td>
+        </tr>
+        <!-- Ticket card -->
+        <tr>
+          <td style="background-color:#F8F3EA;border:2px solid #6B0F1A;border-radius:12px;padding:40px 32px;">
+            <div style="font-family:'Unbounded',Helvetica,Arial,sans-serif;font-weight:600;font-size:11px;line-height:16px;letter-spacing:3px;color:#6B0F1A;">WELCOME BACK</div>
+            <h1 style="margin:24px 0 16px;font-family:'Unbounded',Helvetica,Arial,sans-serif;font-weight:400;font-size:30px;line-height:36px;color:#1A1414;">Your link <span style="font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;color:#6B0F1A;">to Filum.</span></h1>
+            <p style="margin:0 0 32px;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#3a2a28;">Tap the button to sign in. The link works once and expires soon.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="border-radius:999px;background-color:#6B0F1A;">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Sign in</a>
+                </td>
+              </tr>
+            </table>
+            <div style="margin-top:32px;border-top:1px dashed #B88A8F;padding-top:16px;font-family:'Unbounded',Helvetica,Arial,sans-serif;font-size:10px;line-height:16px;letter-spacing:2px;color:#6B0F1A;">
+              NEXT DROP&nbsp;&nbsp;<b style="font-size:12px;">THURSDAY · 7 PM</b>&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;PLACE&nbsp;&nbsp;<b style="font-size:12px;">MUNICH</b>
+            </div>
+          </td>
+        </tr>
+        <!-- Footer -->
+        <tr>
+          <td align="center" style="padding:24px 16px 0;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#7a6560;">
+            Didn’t request this? Just ignore this email.<br>
+            If the button doesn’t work, copy this link into your browser:<br>
+            <a href="{{ .ConfirmationURL }}" style="color:#0F6B60;word-break:break-all;">{{ .ConfirmationURL }}</a><br><br>
+            Filum · From students for students · <a href="https://findfilum.com" style="color:#0F6B60;">findfilum.com</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

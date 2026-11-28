@@ -319,15 +319,15 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer style={{ position: 'relative', zIndex: 2, padding: '0 32px' }}>
-        <div className="footer-bar" style={{ maxWidth: 1280, margin: '0 auto' }}>
+      <footer style={{ position: 'relative', zIndex: 2 }}>
+        <div className="wrap"><div className="footer-bar">
           <span>© {new Date().getFullYear()} Filum · Munich</span>
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
             <a href="https://instagram.com/findfilum">Instagram</a>
             <a href="/impressum">Impressum</a>
             <a href="/privacy">Privacy</a>
           </div>
-        </div>
+        </div></div>
         <div className="footer-word" aria-hidden="true">FILUM</div>
       </footer>
     </div>

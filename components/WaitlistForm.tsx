@@ -25,6 +25,13 @@ function useTypedPlaceholder(list: string[]) {
 export default function WaitlistForm() {
   const [state, setState] = useState<JoinState>({ status: 'idle' });
   const [invited, setInvited] = useState('');
+  const [login, setLogin] = useState(false);
+  // findfilum.com/#login (nav link) opens the form in login mode.
+  useEffect(() => {
+    const check = () => { if (window.location.hash === '#login') { setLogin(true); setState({ status: 'idle' }); } };
+    check(); window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, []);
   // Invite link (findfilum.com/?invite=CODE): prefill the code and bring the form into view.
   useEffect(() => {
     const code = (new URLSearchParams(window.location.search).get('invite') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
@@ -42,6 +49,7 @@ export default function WaitlistForm() {
       const q = new URLSearchParams(window.location.search);
       const path = SOURCE_PATH.test(window.location.pathname) ? window.location.pathname.replace(/\//g, '') : '';
       fd.set('src', q.get('src') || q.get('utm_source') || path);
+      if (login) fd.set('mode', 'login');
       const res = await fetch('/api/join', { method: 'POST', body: fd });
       setState(res.ok ? await res.json() : { status: 'error', message: 'Something went wrong. Please try again.' });
     } catch {
@@ -51,7 +59,7 @@ export default function WaitlistForm() {
     }
   }
   const placeholder = useTypedPlaceholder(EXAMPLE_EMAILS);
-  const needInvite = state.status === 'needInvite' || !!invited;
+  const needInvite = !login && (state.status === 'needInvite' || !!invited);
 
   if (state.status === 'sent') {
     return (
@@ -69,7 +77,7 @@ export default function WaitlistForm() {
     <>
       <form onSubmit={onSubmit} className="join-form">
         <label htmlFor="email" className="sr-only">Student email</label>
-        <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder={placeholder} defaultValue={state.email} />
+        <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder={login ? 'Your email' : placeholder} defaultValue={state.email} />
         {needInvite && (
           <>
             <label htmlFor="invite" className="sr-only">Invite code</label>
@@ -77,7 +85,7 @@ export default function WaitlistForm() {
           </>
         )}
         <button className="btn" type="submit" disabled={pending}>
-          {pending ? 'Sending…' : 'Join'}
+          {pending ? 'Sending…' : login ? 'Log in' : 'Join'}
         </button>
       </form>
       {state.message && (
@@ -92,11 +100,17 @@ export default function WaitlistForm() {
             : 'That’s not a student email we know. Got an invite code from a friend? Enter it above.'}
         </p>
       )}
-      {!needInvite && (
+      {!needInvite && !login && (
         <p className="form-msg">
           No student email? Ask a friend who’s in for one of their <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>two invites</span>.
         </p>
       )}
+      {login && <p className="form-msg">We’ll email you a login link and a code.</p>}
+      <div style={{ marginTop: 24 }}>
+        <button type="button" className="btn btn-sm btn-outline" onClick={() => { setLogin(!login); setState({ status: 'idle' }); }}>
+          {login ? 'New here? Join the waitlist' : 'Already joined? Log in'}
+        </button>
+      </div>
     </>
   );
 }

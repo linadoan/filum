@@ -173,6 +173,7 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
           <a href="#story">The story</a>
           <a href="#benefits">Why Filum</a>
           <a href="#how">How it works</a>
+          {!member && <a href="#login" onClick={() => document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth' })}>Log in</a>}
           <a className="btn btn-sm" href={cta?.href || '#waitlist'}>{cta?.label || 'Join waitlist'}</a>
         </nav>
       </header>
@@ -326,7 +327,6 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
               {waiting ? <><b>{waiting} students</b> are already in. </> : 'Sign up and be part of the first drop. '}<span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
             </p>
             <WaitlistForm />
-            <p className="form-msg" style={{ marginTop: 8 }}>Already joined? Enter your email again to sign in.</p>
           </>
         )}
       </section>

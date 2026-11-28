@@ -39,6 +39,10 @@ async function join(formData: FormData): Promise<JoinState> {
     member = !!data;
   }
 
+  if (formData.get('mode') === 'login' && !student && !member) {
+    return { status: 'error', email, message: 'We couldn’t find an account with this email. New here? Join the waitlist instead.' };
+  }
+
   if (!student && !member) {
     if (!invite) return { status: 'needInvite', email };
     const { data: valid, error } = await supabase.rpc('check_invite', { p_code: invite });

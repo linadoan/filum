@@ -58,21 +58,21 @@ export function matchHtml(m: MatchMail) {
     .map((r) => `<tr><td valign="top" style="padding:0 12px 12px 0;${F.head}font-size:13px;line-height:24px;color:#0F6B60;">∞</td><td style="padding:0 0 12px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">${esc(r)}</td></tr>`)
     .join('');
   return layout(
-    `${eyebrow(`BATCH Nº ${String(m.batch).padStart(2, '0')} · YOUR MATCH`)}
+    `${eyebrow(`BATCH N${String(m.batch).padStart(2, '0')} · YOUR MATCH`)}
     <p style="margin:24px 0 0;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">Hi ${esc(m.toName)}, meet</p>
     <h1 style="margin:4px 0 4px;${F.head}font-weight:400;font-size:34px;line-height:40px;color:#1A1414;">${esc(m.partnerName)}, <span style="${F.serif}color:#6B0F1A;">${m.partnerAge}.</span></h1>
     ${m.partnerUni ? `<p style="margin:0;${F.body}font-size:14px;line-height:20px;color:#7a6560;">${esc(m.partnerUni)}</p>` : ''}
     ${eyebrow('WHY YOU TWO', 32)}<div style="height:16px"></div>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0">${reasons}</table>
     ${eyebrow('SOMETHING TO ASK', 20)}
-    <p style="margin:8px 0 32px;${F.serif}font-size:22px;line-height:28px;color:#1A1414;">${esc(m.starter)}</p>
+    <p style="margin:8px 0 32px;${F.body}font-weight:600;font-size:18px;line-height:26px;color:#1A1414;">${esc(m.starter)}</p>
     ${p('<b>Say yes or no by Saturday, 8 pm.</b> Yes means you’d like to meet – the date can be any time in the next two weeks. Once you both say yes, you’ll get each other’s contact to plan it.')}
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
       <td style="border-radius:999px;background-color:#6B0F1A;"><a href="${m.link}?answer=yes" style="display:inline-block;padding:16px 28px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Yes, I’m in</a></td>
       <td style="width:12px"></td>
       <td style="border-radius:999px;border:2px solid #6B0F1A;"><a href="${m.link}?answer=no" style="display:inline-block;padding:14px 24px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#6B0F1A;text-decoration:none;border-radius:999px;">Not this time</a></td>
     </tr></table>
-    ${ticket([['BATCH', `Nº ${String(m.batch).padStart(2, '0')}`], ['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`]])}`,
+    ${ticket([['BATCH', `N${String(m.batch).padStart(2, '0')}`], ['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`]])}`,
     SAFETY,
   );
 }

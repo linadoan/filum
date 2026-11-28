@@ -125,7 +125,7 @@ export default async function MatchPage({ params, searchParams }: {
                   <input type="text" name="contact" maxLength={80} placeholder="Instagram @handle or phone number" />
                 </label>
                 <div className="mp-actions">
-                  <button className="btn" type="submit">Confirm: I’m in</button>
+                  <button className="btn" type="submit">I’m in</button>
                   <a className="btn-text" href={`${base}?answer=no`}>Changed your mind?</a>
                 </div>
               </form>
@@ -147,7 +147,7 @@ export default async function MatchPage({ params, searchParams }: {
                   <textarea name="note" maxLength={500} />
                 </label>
                 <div className="mp-actions">
-                  <button className="btn" type="submit">Confirm: not this time</button>
+                  <button className="btn" type="submit">Not this time</button>
                   <a className="btn btn-outline" href={`${base}?answer=yes`}>Yes, I’m in after all</a>
                 </div>
               </form>

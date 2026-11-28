@@ -8,4 +8,4 @@ export async function batchMap(): Promise<Map<string, number>> {
   return new Map(weeks.map((w, i) => [w, i + 1]));
 }
 
-export const batchLabel = (n: number | undefined) => `Nº ${String(n || 1).padStart(2, '0')}`;
+export const batchLabel = (n: number | undefined) => `N${String(n || 1).padStart(2, '0')}`;

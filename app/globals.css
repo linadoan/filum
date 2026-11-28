@@ -256,7 +256,7 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
 .mp-reasons li::before { content: '∞'; font-family: var(--f-display); font-size: 13px; color: var(--petrol); }
 .mp-starter { margin: 32px 0 32px; padding-left: 16px; border-left: 2px solid var(--red); }
 .mp-starter small { display: block; font-family: var(--f-display); font-size: 11px; line-height: 16px; letter-spacing: .2em; text-transform: uppercase; color: var(--red); margin-bottom: 4px; }
-.mp-starter p { margin: 0; font-family: var(--f-serif); font-style: italic; font-size: 24px; line-height: 32px; }
+.mp-starter p { margin: 0; font-family: var(--f-sans); font-weight: 500; font-size: 20px; line-height: 28px; }
 .mp-ticket .ticket-stub { flex: 0 0 112px; }
 .mp-panel { margin-top: 48px; }
 .mp-panel h2 { margin: 0 0 8px; font-family: var(--f-display); font-weight: 400; font-size: 28px; line-height: 36px; }
@@ -281,7 +281,7 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
   .mp-ticket .ticket-stub svg { width: 32px !important; height: 32px !important; }
   .mp-ticket .ticket-stub span { writing-mode: horizontal-tb; transform: none; font-size: 10px; }
   .mp-name { font-size: 36px; line-height: 44px; margin-top: 24px; }
-  .mp-starter p { font-size: 20px; line-height: 28px; }
+  .mp-starter p { font-size: 18px; line-height: 26px; }
   .mp-panel h2 { font-size: 24px; line-height: 32px; }
   .mp-foot { flex-direction: column; align-items: stretch; text-align: center; }
 }

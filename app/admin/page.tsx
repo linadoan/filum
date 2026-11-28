@@ -102,7 +102,7 @@ export default async function Admin() {
       {matching && (
         <>
           <p>
-            Batch Nº {String((weeks.indexOf(matching.week) >= 0 ? [...weeks].sort().indexOf(matching.week) : weeks.length) + 1).padStart(2, '0')} · drop on <b>{matching.week}</b> · {matching.result.pairs.length} pairs · {matching.result.unmatched.length} unmatched ·{' '}
+            Batch N{String((weeks.indexOf(matching.week) >= 0 ? [...weeks].sort().indexOf(matching.week) : weeks.length) + 1).padStart(2, '0')} · drop on <b>{matching.week}</b> · {matching.result.pairs.length} pairs · {matching.result.unmatched.length} unmatched ·{' '}
             {matching.result.candidateEdges} possible pairs after filters · {matching.resting} skipping this drop (date from last week)
           </p>
           {matching.alreadySaved > 0 ? (
@@ -183,7 +183,7 @@ export default async function Admin() {
             const fbs = ms.flatMap((m) => [m.a_feedback, m.b_feedback]).filter(Boolean);
             return (
               <tr key={w}>
-                <td>Nº {String([...weeks].sort().indexOf(w) + 1).padStart(2, '0')}</td><td>{w}</td><td>{ms.length}</td>
+                <td>N{String([...weeks].sort().indexOf(w) + 1).padStart(2, '0')}</td><td>{w}</td><td>{ms.length}</td>
                 <td>{ms.filter((m) => ['confirmed', 'met'].includes(m.status)).length}</td>
                 <td>{ms.filter((m) => m.status === 'met').length}</td>
                 <td>{fbs.filter((f) => f!.again === 'yes').length} of {fbs.length} answers</td>

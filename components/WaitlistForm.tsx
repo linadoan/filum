@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
-import { joinWaitlist, type JoinState } from '@/app/actions';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { JoinState } from '@/lib/join';
 import { EXAMPLE_EMAILS } from '@/lib/domains';
 
 /** Placeholder that types example student emails letter by letter. */
@@ -22,7 +22,20 @@ function useTypedPlaceholder(list: string[]) {
 }
 
 export default function WaitlistForm() {
-  const [state, action, pending] = useActionState<JoinState, FormData>(joinWaitlist, { status: 'idle' });
+  const [state, setState] = useState<JoinState>({ status: 'idle' });
+  const [pending, setPending] = useState(false);
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPending(true);
+    try {
+      const res = await fetch('/api/join', { method: 'POST', body: new FormData(e.currentTarget) });
+      setState(res.ok ? await res.json() : { status: 'error', message: 'Something went wrong. Please try again.' });
+    } catch {
+      setState({ status: 'error', message: 'No connection. Please try again.' });
+    } finally {
+      setPending(false);
+    }
+  }
   const placeholder = useTypedPlaceholder(EXAMPLE_EMAILS);
   const needInvite = state.status === 'needInvite';
 
@@ -39,7 +52,7 @@ export default function WaitlistForm() {
 
   return (
     <>
-      <form action={action} className="join-form">
+      <form onSubmit={onSubmit} className="join-form">
         <label htmlFor="email" className="sr-only">Student email</label>
         <input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder={placeholder} defaultValue={state.email} />
         {needInvite && (

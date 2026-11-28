@@ -4,6 +4,8 @@ import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { deleteAccount, setPaused, signOut } from '@/app/actions';
 import { LONG_QUESTIONS } from '@/lib/questions';
 import { matchToken } from '@/lib/match-token';
+import { batchLabel, batchMap } from '@/lib/batch';
+import { FilumMark } from '@/components/FilumMark';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,8 +30,8 @@ function show(type: string, v: unknown) {
   return Array.isArray(v) ? v.join(' · ') : String(v);
 }
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ long?: string; saved?: string; error?: string }> }) {
-  const { long, saved, error: err } = await searchParams;
+export default async function Account({ searchParams }: { searchParams: Promise<{ long?: string; saved?: string; error?: string; delete?: string }> }) {
+  const { long, saved, error: err, delete: del } = await searchParams;
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/#waitlist');
@@ -50,6 +52,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const partnerOf = (m: Match) => partners.get(m.user_a === user.id ? m.user_b : m.user_a);
   const current = matches.find((m) => Date.now() - new Date(m.week + 'T19:00:00').getTime() < 7 * 864e5);
   const past = matches.filter((m) => m !== current);
+  const batches = matches.length ? await batchMap() : new Map<string, number>();
+  const firstBatch = matches.length ? batches.get(matches[matches.length - 1].week) : undefined;
 
   const answers = (profile.long_answers || {}) as Record<string, unknown>;
   const answered = LONG_QUESTIONS.filter((q) => show(q.type, answers[q.key])).length;
@@ -57,7 +61,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   return (
     <AppShell>
       <div className="card">
-        <p className="eyebrow">My profile</p>
+        <p className="eyebrow">My profile{firstBatch ? ` · Batch ${batchLabel(firstBatch)} member` : ''}</p>
         <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px' }}>Hi, <span className="serif-i">{profile.first_name}.</span></h1>
         <p className="lead" style={{ marginTop: 16 }}>
           {profile.paused ? 'Matching is paused – you won’t get a match until you resume.' : <>Next drop: <b>{nextDrop()}, 7 pm</b>.</>}
@@ -67,19 +71,22 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         {err === 'delete' && <p className="form-msg err" style={{ textAlign: 'left', margin: '16px 0 0' }}>Deleting failed. Please email hello@findfilum.com.</p>}
 
         {current && partnerOf(current) && (
-          <div className="match-card">
-            <p className="eyebrow" style={{ color: 'var(--red)' }}>This week’s match</p>
-            <h2 className="h3" style={{ margin: 0 }}>
-              {partnerOf(current)!.first_name}, <span className="serif-i">{partnerOf(current)!.age}</span>
-              {partnerOf(current)!.verified_via !== 'invite' && partnerOf(current)!.university ? ` · ${partnerOf(current)!.university}` : ''}
-            </h2>
-            <ul>{current.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-            {current.starter && <p style={{ margin: 0 }}><b>Something to ask:</b> {current.starter}</p>}
-            <p style={{ margin: '16px 0 0', color: 'var(--ink-soft)', fontSize: 14 }}>
-              {current.status === 'confirmed' || current.status === 'met' ? 'You both said yes – it’s a date.' : current.status === 'declined' ? 'Not this time – new match next Thursday.' : 'Say yes or no by Saturday, 8 pm.'}
-            </p>
-            <a className="btn btn-sm" style={{ marginTop: 16 }} href={`/m/${matchToken(current.id, current.user_a === user.id ? 'a' : 'b')}`}>Open my match</a>
-          </div>
+          <a href={`/m/${matchToken(current.id, current.user_a === user.id ? 'a' : 'b')}`} className="mp-ticket" style={{ marginTop: 32, textDecoration: 'none', color: 'inherit' }}>
+            <div className="ticket-main">
+              <div className="ticket-top">
+                <span className="admit">THIS WEEK</span>
+                <span className="ticket-no">BATCH {batchLabel(batches.get(current.week))}</span>
+              </div>
+              <p className="mp-name" style={{ fontSize: 32, lineHeight: '40px', marginTop: 24 }}>
+                {partnerOf(current)!.first_name}, <span className="serif-i" style={{ color: 'var(--red)' }}>{partnerOf(current)!.age}.</span>
+              </p>
+              <p className="mp-uni" style={{ marginBottom: 24 }}>
+                {current.status === 'confirmed' || current.status === 'met' ? 'You both said yes – it’s a date.' : current.status === 'declined' ? 'Not this time – new match next Thursday.' : 'Say yes or no by Saturday, 8 pm.'}
+              </p>
+              <span className="btn btn-sm" style={{ alignSelf: 'flex-start' }}>Open my match</span>
+            </div>
+            <div className="ticket-stub" style={{ flexBasis: 72 }}><FilumMark size={40} variant="dark" /></div>
+          </a>
         )}
 
         <section className="acc-section">
@@ -125,7 +132,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <h2 className="h3" style={{ margin: 0 }}>Past matches</h2>
             <dl className="dl">
               {past.map((m) => [
-                <dt key={m.id + 't'}>{new Date(m.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</dt>,
+                <dt key={m.id + 't'}>Batch {batchLabel(batches.get(m.week))}</dt>,
                 <dd key={m.id + 'd'}>{partnerOf(m)?.first_name || 'Deleted account'}</dd>,
               ])}
             </dl>
@@ -143,19 +150,26 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           </form>
         </section>
 
-        <section className="acc-section" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'flex-start' }}>
-          <form action={signOut}><button type="submit" className="linkbtn">Sign out</button></form>
-          <details>
-            <summary className="linkbtn" style={{ listStyle: 'none' }}>Delete my account</summary>
-            <form action={deleteAccount} style={{ marginTop: 16 }}>
+        <div className="mp-foot">
+          <form action={signOut}><button type="submit" className="btn btn-outline">Sign out</button></form>
+          <a className="btn-text" href="/account?delete=1#delete">Delete my account</a>
+        </div>
+        {del && (
+          <div className="mp-report" id="delete">
+            <h3>Delete my account</h3>
+            <p style={{ margin: '0 0 16px', color: 'var(--ink-soft)' }}>Your profile, answers, invites and matches are deleted for good. This can’t be undone.</p>
+            <form action={deleteAccount}>
               <label className="check">
                 <input type="checkbox" name="confirm" required />
-                <span>Delete my profile, answers, invites and matches for good. This can’t be undone.</span>
+                <span>Yes, delete everything.</span>
               </label>
-              <button className="btn btn-sm" type="submit">Delete everything</button>
+              <div className="mp-actions">
+                <button className="btn" type="submit">Delete my account</button>
+                <a className="btn-text" href="/account">Cancel</a>
+              </div>
             </form>
-          </details>
-        </section>
+          </div>
+        )}
       </div>
     </AppShell>
   );

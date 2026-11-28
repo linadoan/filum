@@ -5,6 +5,7 @@ import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { feedbackHtml, feedbackSubject, feedbackText, matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
 import { matchUrl } from '@/lib/match-token';
 import { isTeam } from '@/lib/team';
+import { batchMap } from '@/lib/batch';
 import { pairKey, runMatching, type MatchProfile, type MatchResult } from '@/lib/matching';
 
 export async function assertAdmin() {
@@ -58,12 +59,12 @@ export async function saveDrop(): Promise<void> {
 type P = { id: string; email: string; first_name: string; age: number; university: string | null; verified_via: string };
 type M = { id: string; user_a: string; user_b: string; score: number; reasons: string[]; starter: string | null; week: string };
 
-function mailsFor(m: M, people: Map<string, P>) {
+function mailsFor(m: M, people: Map<string, P>, batch: number) {
   const a = people.get(m.user_a), b = people.get(m.user_b);
   if (!a || !b) return [];
   const one = (to: P, other: P) => {
     const data: MatchMail = {
-      link: matchUrl(m.id, to.id === m.user_a ? 'a' : 'b'),
+      link: matchUrl(m.id, to.id === m.user_a ? 'a' : 'b'), batch,
       toName: to.first_name, partnerName: other.first_name, partnerAge: other.age,
       partnerUni: other.verified_via === 'invite' ? null : other.university,
       reasons: m.reasons, starter: m.starter || '', score: m.score, week: m.week,
@@ -84,8 +85,9 @@ export async function sendMatchEmails(): Promise<void> {
   const ids = [...new Set(matches.flatMap((m) => [m.user_a, m.user_b]))];
   const { data: profiles } = await db.from('profiles').select('id, email, first_name, age, university, verified_via').in('id', ids);
   const people = new Map((profiles || []).map((p) => [p.id, p as P]));
+  const batch = (await batchMap()).get(week) || 1;
   for (const m of matches as M[]) {
-    await sendBatch(mailsFor(m, people));
+    await sendBatch(mailsFor(m, people, batch));
     await db.from('matches').update({ emailed_at: new Date().toISOString() }).eq('id', m.id);
   }
   revalidatePath('/admin');
@@ -100,8 +102,8 @@ export async function sendTestEmail(): Promise<void> {
   const toName = me?.first_name || 'there';
   const p = result.pairs[0];
   const data: MatchMail = p
-    ? { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
-    : { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
+    ? { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, batch: 1, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
+    : { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, batch: 1, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
   if (p) {
     const { data: other } = await supabaseAdmin().from('profiles').select('first_name, age, university').eq('id', p.b).single();
     Object.assign(data, { partnerName: other?.first_name || 'Alex', partnerAge: other?.age || 24, partnerUni: other?.university || null });

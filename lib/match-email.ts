@@ -38,7 +38,7 @@ const SAFETY = 'Something felt off? Tell us on your match page or reply to this 
 // ---------- 1. The match ----------
 export type MatchMail = {
   toName: string; partnerName: string; partnerAge: number; partnerUni: string | null;
-  reasons: string[]; starter: string; score: number; week: string; link: string;
+  reasons: string[]; starter: string; score: number; week: string; link: string; batch: number;
 };
 export const matchSubject = (m: MatchMail) => `Your Filum match: ${m.partnerName}`;
 export const matchText = (m: MatchMail) =>
@@ -58,7 +58,7 @@ export function matchHtml(m: MatchMail) {
     .map((r) => `<tr><td valign="top" style="padding:0 12px 12px 0;${F.head}font-size:13px;line-height:24px;color:#0F6B60;">∞</td><td style="padding:0 0 12px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">${esc(r)}</td></tr>`)
     .join('');
   return layout(
-    `${eyebrow('THIS WEEK’S MATCH')}
+    `${eyebrow(`BATCH Nº ${String(m.batch).padStart(2, '0')} · YOUR MATCH`)}
     <p style="margin:24px 0 0;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">Hi ${esc(m.toName)}, meet</p>
     <h1 style="margin:4px 0 4px;${F.head}font-weight:400;font-size:34px;line-height:40px;color:#1A1414;">${esc(m.partnerName)}, <span style="${F.serif}color:#6B0F1A;">${m.partnerAge}.</span></h1>
     ${m.partnerUni ? `<p style="margin:0;${F.body}font-size:14px;line-height:20px;color:#7a6560;">${esc(m.partnerUni)}</p>` : ''}
@@ -72,7 +72,7 @@ export function matchHtml(m: MatchMail) {
       <td style="width:12px"></td>
       <td style="border-radius:999px;border:2px solid #6B0F1A;"><a href="${m.link}?answer=no" style="display:inline-block;padding:14px 24px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#6B0F1A;text-decoration:none;border-radius:999px;">Not this time</a></td>
     </tr></table>
-    ${ticket([['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`], ['PLACE', 'MUNICH']])}`,
+    ${ticket([['BATCH', `Nº ${String(m.batch).padStart(2, '0')}`], ['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`]])}`,
     SAFETY,
   );
 }

@@ -101,7 +101,7 @@ export async function sendTestEmail(): Promise<void> {
   const p = result.pairs[0];
   const data: MatchMail = p
     ? { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
-    : { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/account`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
+    : { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/m/preview`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
   if (p) {
     const { data: other } = await supabaseAdmin().from('profiles').select('first_name, age, university').eq('id', p.b).single();
     Object.assign(data, { partnerName: other?.first_name || 'Alex', partnerAge: other?.age || 24, partnerUni: other?.university || null });

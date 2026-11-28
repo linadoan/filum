@@ -20,21 +20,24 @@ export async function dropWeek(): Promise<string> {
   return now.toLocaleDateString('sv-SE');
 }
 
-export async function computeMatches(): Promise<{ result: MatchResult; names: Record<string, string>; week: string; alreadySaved: number }> {
+export async function computeMatches(): Promise<{ result: MatchResult; names: Record<string, string>; week: string; alreadySaved: number; resting: number }> {
   await assertAdmin();
   const db = supabaseAdmin();
   const week = await dropWeek();
   const [{ data: profiles, error }, { data: past }] = await Promise.all([
     db.from('profiles').select('*'),
-    db.from('matches').select('user_a, user_b, week'),
+    db.from('matches').select('user_a, user_b, week, status'),
   ]);
   if (error) throw new Error(error.message);
   const previous = new Set((past || []).map((m) => pairKey(m.user_a, m.user_b)));
   const alreadySaved = (past || []).filter((m) => m.week === week).length;
-  const active = (profiles || []).filter((p) => !p.paused && !isTeam(p.email));
+  // Both said yes last week → skip this drop so there's room for the date.
+  const lastWeek = new Date(new Date(week + 'T12:00:00').getTime() - 7 * 864e5).toISOString().slice(0, 10);
+  const resting = new Set((past || []).filter((m) => m.week === lastWeek && ['confirmed', 'met'].includes(m.status)).flatMap((m) => [m.user_a, m.user_b]));
+  const active = (profiles || []).filter((p) => !p.paused && !isTeam(p.email) && !resting.has(p.id));
   const result = runMatching(active as MatchProfile[], previous);
   const names = Object.fromEntries((profiles || []).map((p) => [p.id, `${p.first_name}, ${p.age}`]));
-  return { result, names, week, alreadySaved };
+  return { result, names, week, alreadySaved, resting: resting.size };
 }
 
 export async function saveDrop(): Promise<void> {

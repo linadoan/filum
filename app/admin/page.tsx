@@ -103,7 +103,7 @@ export default async function Admin() {
         <>
           <p>
             Drop on <b>{matching.week}</b> · {matching.result.pairs.length} pairs · {matching.result.unmatched.length} unmatched ·{' '}
-            {matching.result.candidateEdges} possible pairs after filters
+            {matching.result.candidateEdges} possible pairs after filters · {matching.resting} skipping this drop (date from last week)
           </p>
           {matching.alreadySaved > 0 ? (
             <>

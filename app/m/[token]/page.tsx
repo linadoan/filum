@@ -79,7 +79,7 @@ export default async function MatchPage({ params, searchParams }: {
               {open && answer !== 'yes' && answer !== 'no' && (
                 <>
                   <h2 className="h3" style={{ margin: 0 }}>Want to meet {v.them.first_name}?</h2>
-                  <p style={{ margin: '8px 0 24px', color: 'var(--ink-soft)' }}>Answer by Saturday, 8 pm. {v.them.first_name} only finds out you said yes if they say yes too.</p>
+                  <p style={{ margin: '8px 0 24px', color: 'var(--ink-soft)' }}>Answer by Saturday, 8 pm. Yes means you’d like to meet – the date can be any time in the next two weeks. {v.them.first_name} only finds out you said yes if they say yes too.</p>
                   <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                     <a className="btn" href={`${base}?answer=yes`}>Yes, I’m in</a>
                     <a className="btn" href={`${base}?answer=no`} style={outline}>Not this time</a>
@@ -103,7 +103,8 @@ export default async function MatchPage({ params, searchParams }: {
                 <form action={bind(respond)}>
                   <input type="hidden" name="answer" value="no" />
                   <h2 className="h3" style={{ margin: 0 }}>No problem. Mind telling us why?</h2>
-                  <p style={{ margin: '8px 0 24px', color: 'var(--ink-soft)' }}>{v.them.first_name} never sees this – it helps us pick your next match.</p>
+                  <p style={{ margin: '8px 0 16px', color: 'var(--ink-soft)' }}>{v.them.first_name} never sees this – it helps us pick your next match.</p>
+                  <p style={{ margin: '0 0 24px', padding: '12px 16px', borderRadius: 12, background: '#fff', fontSize: 14 }}><b>Just busy this week?</b> Say yes anyway – you plan the date together, and it can be next week too. <a href={`${base}?answer=yes`}>Yes, I’m in</a></p>
                   <fieldset className="field">
                     <legend>Pick any that fit (optional)</legend>
                     <div className="choices">
@@ -128,7 +129,7 @@ export default async function MatchPage({ params, searchParams }: {
                   <p className="eyebrow" style={{ color: 'var(--red)' }}>It’s a date</p>
                   <h2 className="h3" style={{ margin: 0 }}>You both said yes.</h2>
                   <p>{v.theirContact ? <>Reach {v.them.first_name} here: <b>{v.theirContact}</b></> : <>{v.them.first_name} didn’t leave a contact, but yours has been shared – expect a message.</>}</p>
-                  <p style={{ color: 'var(--ink-soft)', fontSize: 14 }}>Meet somewhere public and tell a friend where you’ll be.</p>
+                  <p style={{ color: 'var(--ink-soft)', fontSize: 14 }}>Find a time this week or next – you’ll skip next Thursday’s drop so there’s room for this date. Meet somewhere public and tell a friend where you’ll be.</p>
                 </>
               )}
             </section>

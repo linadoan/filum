@@ -50,7 +50,7 @@ export const matchText = (m: MatchMail) =>
     `Yes, I’m in: ${m.link}?answer=yes`,
     `Not this time: ${m.link}?answer=no`,
     'Please answer by Saturday, 8 pm.',
-    'Once you both say yes, you’ll get each other’s contact to plan the date.', '',
+    'Yes means you’d like to meet – the date can be any time in the next two weeks. Once you both say yes, you’ll get each other’s contact to plan it.', '',
     SAFETY,
   ].join('\n');
 export function matchHtml(m: MatchMail) {
@@ -66,7 +66,7 @@ export function matchHtml(m: MatchMail) {
     <table role="presentation" cellpadding="0" cellspacing="0" border="0">${reasons}</table>
     ${eyebrow('SOMETHING TO ASK', 20)}
     <p style="margin:8px 0 32px;${F.serif}font-size:22px;line-height:28px;color:#1A1414;">${esc(m.starter)}</p>
-    ${p('<b>Say yes or no by Saturday, 8 pm.</b> Once you both say yes, you’ll get each other’s contact to plan the date.')}
+    ${p('<b>Say yes or no by Saturday, 8 pm.</b> Yes means you’d like to meet – the date can be any time in the next two weeks. Once you both say yes, you’ll get each other’s contact to plan it.')}
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
       <td style="border-radius:999px;background-color:#6B0F1A;"><a href="${m.link}?answer=yes" style="display:inline-block;padding:16px 28px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Yes, I’m in</a></td>
       <td style="width:12px"></td>
@@ -95,6 +95,7 @@ export function confirmedHtml(m: ConfirmedMail) {
       ? p(`Reach ${esc(m.partnerName)} here: <b>${esc(m.partnerContact)}</b>`)
       : p(`${esc(m.partnerName)} didn’t leave a contact, but yours has been shared – expect a message soon.`)}
     ${m.dateIdea ? p(`You both picked <b>${esc(m.dateIdea.toLowerCase())}</b> as the ideal first date. Just saying.`) : ''}
+    ${p('Find a time that works for you both – this week or next. You’ll skip next Thursday’s drop so there’s room for this date.')}
     ${p('Meet somewhere public, tell a friend where you’ll be, and have fun.')}
     ${button(m.link, 'Open my match')}`,
     SAFETY,

@@ -3,16 +3,17 @@ export type Question = {
   key: string;
   label: string;
   hint?: string;
-  type: 'single' | 'multi' | 'range' | 'text';
+  type: 'single' | 'multi' | 'rank' | 'range' | 'text';
   options?: string[];
   max?: number; // for multi
+  ranked?: boolean; // multi: the order you tap = your ranking
 };
 
 const AGES = Array.from({ length: 18 }, (_, i) => String(18 + i)); // 18–35
 
 export const LONG_QUESTIONS: Question[] = [
   {
-    key: 'values', label: 'What matters most to you?', hint: 'Pick up to 3', type: 'multi', max: 3,
+    key: 'values', label: 'What matters most to you?', hint: 'Tap your top 3 in order – first tap = most important', type: 'multi', max: 3, ranked: true,
     options: ['Honesty', 'Humour', 'Kindness', 'Ambition', 'Family', 'Adventure', 'Creativity', 'Loyalty', 'Independence', 'Curiosity', 'Sustainability', 'Faith'],
   },
   {
@@ -20,7 +21,7 @@ export const LONG_QUESTIONS: Question[] = [
     options: ['Sports & fitness', 'Hiking & outdoors', 'Music & concerts', 'Art & museums', 'Film & series', 'Reading', 'Cooking & food', 'Travel', 'Gaming', 'Going out & clubbing', 'Fashion', 'Tech', 'Politics & society', 'Volunteering', 'Photography', 'Dancing'],
   },
   {
-    key: 'weekend', label: 'Your ideal weekend', type: 'single',
+    key: 'weekend', label: 'Your ideal weekend', hint: 'Put them in order – 1 = most you', type: 'rank',
     options: ['Out late with friends', 'Nature & sport', 'Cosy at home', 'Cafés, city & culture', 'A spontaneous trip'],
   },
   { key: 'energy', label: 'Your social battery', type: 'single', options: ['Introvert', 'Somewhere in between', 'Extrovert'] },
@@ -29,11 +30,11 @@ export const LONG_QUESTIONS: Question[] = [
     options: ['Dry & sarcastic', 'Silly & goofy', 'Dark', 'Witty wordplay', 'Wholesome'],
   },
   {
-    key: 'cared_for', label: 'What makes you feel cared for?', type: 'single',
+    key: 'cared_for', label: 'What makes you feel cared for?', hint: 'Put them in order – 1 = matters most', type: 'rank',
     options: ['Quality time', 'Kind words', 'Thoughtful little gestures', 'Physical closeness', 'Someone helping out'],
   },
   {
-    key: 'first_date', label: 'Your ideal first date', type: 'single',
+    key: 'first_date', label: 'Your ideal first date', hint: 'Put them in order – 1 = favourite', type: 'rank',
     options: ['Coffee & a walk', 'Drinks at a bar', 'Dinner', 'Museum or exhibition', 'Something active', 'Picnic at the Isar'],
   },
   { key: 'smoking', label: 'Smoking', type: 'single', options: ['Never', 'Socially', 'Yes'] },

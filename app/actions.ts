@@ -74,6 +74,10 @@ export async function saveLongAnswers(_prev: ProfileState, formData: FormData): 
     } else if (q.type === 'multi') {
       const vs = formData.getAll(q.key).map(String).filter((v) => q.options!.includes(v)).slice(0, q.max || 99);
       if (vs.length) answers[q.key] = vs;
+    } else if (q.type === 'rank') {
+      const vs = formData.getAll(q.key).map(String);
+      const valid = vs.length === q.options!.length && new Set(vs).size === vs.length && vs.every((v) => q.options!.includes(v));
+      if (valid) answers[q.key] = vs;
     } else if (q.type === 'range') {
       const a = Number(formData.get('age_min')), b = Number(formData.get('age_max'));
       if (a >= 18 && b <= 35 && a <= b) answers[q.key] = [String(a), String(b)];

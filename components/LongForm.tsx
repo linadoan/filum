@@ -16,6 +16,24 @@ export default function LongForm({ initial }: { initial: Answers }) {
     return p;
   });
   const range = (initial.age_range as string[] | undefined) || [];
+  const [ranks, setRanks] = useState<Record<string, { order: string[]; touched: boolean }>>(() => {
+    const r: Record<string, { order: string[]; touched: boolean }> = {};
+    LONG_QUESTIONS.forEach((q) => {
+      if (q.type !== 'rank') return;
+      const saved = initial[q.key];
+      const ok = Array.isArray(saved) && saved.length === q.options!.length;
+      r[q.key] = { order: ok ? (saved as string[]) : [...q.options!], touched: ok };
+    });
+    return r;
+  });
+  const move = (key: string, i: number, dir: -1 | 1) =>
+    setRanks((r) => {
+      const order = [...r[key].order];
+      const j = i + dir;
+      if (j < 0 || j >= order.length) return r;
+      [order[i], order[j]] = [order[j], order[i]];
+      return { ...r, [key]: { order, touched: true } };
+    });
 
   const toggle = (key: string, value: string, max: number) =>
     setPicked((p) => {
@@ -50,14 +68,33 @@ export default function LongForm({ initial }: { initial: Answers }) {
               {q.options!.map((o) => {
                 const on = picked[q.key]?.includes(o);
                 const full = !on && (picked[q.key]?.length || 0) >= (q.max || 99);
+                const pos = (picked[q.key] || []).indexOf(o) + 1;
                 return (
                   <label key={o} className={`chip ${full ? 'chip-off' : ''}`}>
-                    <input type="checkbox" name={q.key} value={o} checked={!!on} disabled={full} onChange={() => toggle(q.key, o, q.max || 99)} />
-                    <span>{o}</span>
+                    <input type="checkbox" name={q.ranked ? undefined : q.key} value={o} checked={!!on} disabled={full} onChange={() => toggle(q.key, o, q.max || 99)} />
+                    <span>{q.ranked && on && <b className="chip-no">{pos}</b>}{o}</span>
                   </label>
                 );
               })}
+              {q.ranked && (picked[q.key] || []).map((v) => <input key={v} type="hidden" name={q.key} value={v} />)}
             </div>
+          )}
+
+          {q.type === 'rank' && (
+            <>
+              <ol className="rank">
+                {ranks[q.key].order.map((o, i, arr) => (
+                  <li key={o}>
+                    <b className="rank-no">{i + 1}</b>
+                    <span className="rank-label">{o}</span>
+                    <button type="button" className="rank-btn" onClick={() => move(q.key, i, -1)} disabled={i === 0} aria-label={`Move ${o} up`}>↑</button>
+                    <button type="button" className="rank-btn" onClick={() => move(q.key, i, 1)} disabled={i === arr.length - 1} aria-label={`Move ${o} down`}>↓</button>
+                  </li>
+                ))}
+              </ol>
+              {ranks[q.key].touched && ranks[q.key].order.map((v) => <input key={v} type="hidden" name={q.key} value={v} />)}
+              {!ranks[q.key].touched && <p className="rank-note">Not ranked yet – use the arrows, or skip.</p>}
+            </>
           )}
 
           {q.type === 'range' && (

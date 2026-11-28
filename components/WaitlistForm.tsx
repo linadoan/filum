@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { JoinState } from '@/lib/join';
 import { EXAMPLE_EMAILS } from '@/lib/domains';
+import { SOURCE_PATH } from '@/lib/sources';
 
 /** Placeholder that types example student emails letter by letter. */
 function useTypedPlaceholder(list: string[]) {
@@ -39,7 +40,8 @@ export default function WaitlistForm() {
     try {
       const fd = new FormData(e.currentTarget);
       const q = new URLSearchParams(window.location.search);
-      fd.set('src', q.get('src') || q.get('utm_source') || '');
+      const path = SOURCE_PATH.test(window.location.pathname) ? window.location.pathname.replace(/\//g, '') : '';
+      fd.set('src', q.get('src') || q.get('utm_source') || path);
       const res = await fetch('/api/join', { method: 'POST', body: fd });
       setState(res.ok ? await res.json() : { status: 'error', message: 'Something went wrong. Please try again.' });
     } catch {

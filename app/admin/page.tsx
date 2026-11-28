@@ -100,7 +100,7 @@ export default async function Admin() {
       </div>
       <h2 className="h3">Where they came from</h2>
       <p style={{ margin: '0 0 16px', color: 'var(--ink-soft)' }}>
-        Link: findfilum.com/?src=tiktok, ?src=insta, ?src=lmu-flyer … (first visit counts). Self-reported: “How did you hear about us?”. {paused} paused. {team} team account(s) left out of all numbers and matching.
+        Links: findfilum.com/insta, /tiktok, /whatsapp, /jodel, /story, /bio, /flyer-lmu (any /flyer-…), /r-anything – or ?src=… (the page they signed up on counts). Self-reported: “How did you hear about us?”. {paused} paused. {team} team account(s) left out of all numbers and matching.
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24, marginBottom: 32 }}>
         <table className="data">

@@ -1,8 +1,11 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { SOURCE_PATH } from '@/lib/sources';
 
 // Keeps the Supabase session fresh on app routes.
 export async function proxy(request: NextRequest) {
+  // Short source links keep their clean URL but show the homepage.
+  if (SOURCE_PATH.test(request.nextUrl.pathname)) return NextResponse.rewrite(new URL('/', request.url));
   // Fallback: if Supabase sent the visitor to the homepage with a login code, finish the login.
   if (request.nextUrl.pathname === '/') {
     const code = request.nextUrl.searchParams.get('code');
@@ -35,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/onboarding/:path*', '/account/:path*', '/admin/:path*', '/auth/:path*'],
+  matcher: ['/', '/insta', '/tiktok', '/whatsapp', '/jodel', '/story', '/bio', '/flyer', '/:slug(flyer-[a-z0-9-]+|r-[a-z0-9-]+)', '/onboarding/:path*', '/account/:path*', '/admin/:path*', '/auth/:path*'],
 };

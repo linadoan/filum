@@ -148,3 +148,58 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
 .legal h1 { font-family: var(--f-display); font-weight: 400; font-size: 40px; line-height: 48px; }
 .legal h2 { font-family: var(--f-display); font-weight: 400; font-size: 20px; line-height: 28px; margin-top: 40px; }
 .todo { background: #fff3c4; padding: 0 4px; }
+
+/* ================= Mobile ================= */
+@media (max-width: 720px) {
+  .wrap { padding: 0 20px; }
+  .nav { padding-top: 16px; padding-bottom: 16px; }
+  .nav-links a:not(.btn) { display: none; }
+  .wordmark { font-size: 18px; }
+
+  .hero { min-height: 100svh; align-items: flex-end; }
+  .hero .wrap { padding-bottom: 64px !important; padding-top: 24px !important; }
+  .hero-blob-1 { width: 480px !important; height: 480px !important; right: -240px !important; top: -200px !important; }
+  .hero-blob-2 { width: 360px !important; height: 360px !important; left: -160px !important; bottom: -120px !important; }
+  .display { font-size: clamp(44px, 12vw, 64px); line-height: 1.02; }
+  .lead { font-size: 18px; line-height: 28px; }
+  .hero-ctas { margin-top: 32px !important; }
+  .hero-ctas .btn { flex: 1 1 100%; text-align: center; }
+
+  .story { padding-top: 96px; padding-bottom: 96px; gap: 32px; flex-direction: column; }
+  .story-figure { position: relative; top: 0; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .story-figure svg { max-width: 240px !important; }
+  .story-text { flex: none; }
+  .quote { font-size: 24px; }
+  .story-p { font-size: 28px; line-height: 36px; }
+
+  .h2 { font-size: 36px; line-height: 40px; }
+  .benefits { height: 2400px; }
+  .benefits-sticky { top: 16px; gap: 24px; flex-direction: column; align-items: stretch; }
+  .benefits-head { flex: none !important; }
+  .ticket-stack { flex: none; width: 100%; height: 440px; }
+  .ticket-main { padding: 20px; border-radius: 12px 0 0 12px; }
+  .admit { font-size: 11px; letter-spacing: .2em; }
+  .ticket-no { font-size: 10px; }
+  .ticket-title { font-size: 24px; line-height: 30px; }
+  .ticket-body { font-size: 15px; line-height: 22px; margin-bottom: 16px; }
+  .ticket-details { gap: 16px; font-size: 9px; padding-top: 12px; }
+  .ticket-details b { font-size: 13px; line-height: 20px; }
+  .ticket-stub { flex-basis: 60px; padding: 16px 0; }
+  .ticket-stub svg { width: 36px !important; height: 36px !important; }
+  .ticket-stub span { font-size: 10px; letter-spacing: .2em; }
+
+  .how .wrap { padding-top: 96px !important; padding-bottom: 96px !important; }
+  .steps { gap: 32px; }
+  .how-note { margin-top: 64px !important; font-size: 22px !important; line-height: 30px !important; }
+
+  .waitlist { padding-top: 96px; padding-bottom: 96px; }
+  .join-form { flex-direction: column; }
+  .join-form .input, .join-form .btn { width: 100%; flex: none; }
+
+  .footer-bar { flex-direction: column; }
+  .card { padding: 24px; margin-top: 24px; border-radius: 20px; }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  .ticket-stack { height: 400px; }
+  .ticket-body { display: none; }
+}

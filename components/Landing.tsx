@@ -54,6 +54,7 @@ export default function Landing() {
   const [ben, setBen] = useState({ top: 0, f: 0 }); // ticket index + progress within step
   const storyRef = useRef<HTMLElement>(null);
   const benRef = useRef<HTMLElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<SVGPolylineElement>(null);
 
@@ -98,9 +99,11 @@ export default function Landing() {
         const r = storyRef.current.getBoundingClientRect();
         setProg(clamp((vh * 0.8 - r.top) / (r.height * 0.75)));
       }
-      if (benRef.current) {
+      if (benRef.current && stickyRef.current) {
         const b = benRef.current.getBoundingClientRect();
-        const bp = clamp((vh / 2 - 200 - b.top) / Math.max(1, b.height - 520));
+        const el = stickyRef.current;
+        const stick = parseFloat(getComputedStyle(el).top) || 0;
+        const bp = clamp((stick - b.top) / Math.max(1, b.height - el.offsetHeight));
         const top = Math.min(3, Math.floor(bp * 4));
         setBen({ top, f: clamp(bp * 4 - top) });
       }
@@ -183,8 +186,8 @@ export default function Landing() {
 
       {/* Hero */}
       <section className="hero">
-        <div className="blob" aria-hidden="true" style={{ width: 900, height: 900, right: -220, top: -160, background: 'radial-gradient(circle at 40% 40%, #A3202E 0%, #6B0F1A 38%, rgba(107,15,26,0) 70%)', filter: 'blur(32px)', opacity: 0.9 }} />
-        <div className="blob" aria-hidden="true" style={{ width: 600, height: 600, left: -200, bottom: -220, background: 'radial-gradient(circle, #D9B8A0 0%, rgba(217,184,160,0) 70%)', filter: 'blur(24px)', animationDelay: '-6s' }} />
+        <div className="blob hero-blob-1" aria-hidden="true" style={{ width: 900, height: 900, right: -220, top: -160, background: 'radial-gradient(circle at 40% 40%, #A3202E 0%, #6B0F1A 38%, rgba(107,15,26,0) 70%)', filter: 'blur(32px)', opacity: 0.9 }} />
+        <div className="blob hero-blob-2" aria-hidden="true" style={{ width: 600, height: 600, left: -200, bottom: -220, background: 'radial-gradient(circle, #D9B8A0 0%, rgba(217,184,160,0) 70%)', filter: 'blur(24px)', animationDelay: '-6s' }} />
         <div className="wrap" style={{ position: 'relative', zIndex: 2, width: '100%', paddingTop: 48, paddingBottom: 96 }}>
           <p className="eyebrow" style={{ marginBottom: 32 }}>From students for students</p>
           <h1 className="display" style={{ maxWidth: 1000 }}>
@@ -199,7 +202,7 @@ export default function Landing() {
           <p className="lead" style={{ margin: '32px 0 0', maxWidth: 560 }}>
             Real dates with fellow students. No swiping, no chatting – one match every Thursday, picked for you.
           </p>
-          <div style={{ marginTop: 48, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="hero-ctas" style={{ marginTop: 48, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
             <a className="btn" href="#waitlist">Join the waitlist</a>
             <a className="link-line" href="#story">Read the story</a>
           </div>
@@ -244,8 +247,8 @@ export default function Landing() {
 
       {/* Benefits – ticket stack */}
       <section id="benefits" ref={benRef} className="benefits">
-        <div className="wrap benefits-sticky">
-          <div style={{ flex: '1 1 320px' }}>
+        <div ref={stickyRef} className="wrap benefits-sticky">
+          <div className="benefits-head" style={{ flex: '1 1 320px' }}>
             <p className="eyebrow">Why Filum</p>
             <h2 className="h2">Less swiping. <span className="serif-i">More dating.</span></h2>
             <p style={{ margin: '32px 0 0', fontSize: 14, lineHeight: '20px', color: 'var(--ink-soft)' }}>
@@ -306,7 +309,7 @@ export default function Landing() {
               </div>
             ))}
           </div>
-          <p style={{ margin: '96px 0 0', maxWidth: 680, fontFamily: 'var(--f-serif)', fontStyle: 'italic', fontSize: 28, lineHeight: '36px' }}>
+          <p className="how-note" style={{ margin: '96px 0 0', maxWidth: 680, fontFamily: 'var(--f-serif)', fontStyle: 'italic', fontSize: 28, lineHeight: '36px' }}>
             Filum is open to every student in Munich – just sign up with your student email. Not studying? Every member can invite two friends.
           </p>
         </div>

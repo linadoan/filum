@@ -28,7 +28,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=GFS+Didot&display=swap"
         />
       </head>
-      <body>{children}<Analytics />
+      <body>
+        {children}
+        <Analytics />
       </body>
     </html>
   );

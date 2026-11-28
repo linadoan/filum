@@ -1,0 +1,340 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { FigureHalf, FilumMark, LOOP_BACK, LOOP_FRONT } from './FilumMark';
+import WaitlistForm from './WaitlistForm';
+
+const HERO = 'Somewhere out there is your other half.'.split(' ');
+const STORY =
+  'Once, Plato tells us, humans were round and whole – with four hands, four legs and two faces. They were so strong that the gods feared them. So Zeus split each of them in two. Ever since, every half has been searching for the other. Filum is the red thread that brings you back together.'.split(
+    ' ',
+  );
+const STORY_ACCENT = STORY.indexOf('Filum');
+
+const TICKETS = [
+  {
+    no: '01',
+    h1: 'Real dates, ',
+    h2: 'not endless chats.',
+    body: 'No small talk, no “hey” that goes nowhere. We match you, find a time that works for both and suggest the spot. You just show up.',
+    details: [['DAY', 'THURSDAY'], ['TIME', '7 PM'], ['PLACE', 'MUNICH']],
+    bg: '#F8F3EA',
+  },
+  {
+    no: '02',
+    h1: 'One match a week, ',
+    h2: 'picked for you.',
+    body: 'Chosen for your values, your humour and what you’re looking for – not for how fast you swipe.',
+    details: [['MATCHES', '1 / WEEK'], ['DROP', 'THU 7 PM'], ['SWIPES', '0']],
+    bg: '#F6F0E5',
+  },
+  {
+    no: '03',
+    h1: 'Verified, ',
+    h2: 'no randoms.',
+    body: 'Sign up with a student email from any Munich university or art school – or get invited by a friend who’s already in. No bots, no fakes.',
+    details: [['ENTRY', 'STUDENT EMAIL'], ['CAMPUS', 'ALL OF MUNICH'], ['INVITES', '2 EACH']],
+    bg: '#F4EDE1',
+  },
+  {
+    no: '04',
+    h1: 'Completely ',
+    h2: 'free.',
+    body: 'No subscriptions, no paywalls, no premium tiers. Built by students, for students – and it stays that way.',
+    details: [['PRICE', '€0'], ['SUBSCRIPTION', 'NONE'], ['PAYWALLS', 'NONE']],
+    bg: '#F2EADC',
+  },
+];
+const TILT = [-2.2, 1.6, -1.1, 2.3];
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+export default function Landing() {
+  const [introOn, setIntroOn] = useState(true);
+  const [prog, setProg] = useState(0); // story progress 0..1
+  const [ben, setBen] = useState({ top: 0, f: 0 }); // ticket index + progress within step
+  const storyRef = useRef<HTMLElement>(null);
+  const benRef = useRef<HTMLElement>(null);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const trailRef = useRef<SVGPolylineElement>(null);
+
+  // Intro: show once, then remove from the DOM
+  useEffect(() => {
+    const t = setTimeout(() => setIntroOn(false), 4100);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Custom cursor with a red thread (direct DOM updates, no re-render)
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
+    document.body.classList.add('has-cursor');
+    let tx = -100, ty = -100, x = -100, y = -100, raf = 0;
+    const pts: [number, number][] = [];
+    const move = (e: MouseEvent) => { tx = e.clientX; ty = e.clientY; };
+    const loop = () => {
+      const dx = tx - x, dy = ty - y;
+      const moving = Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2;
+      if (moving || pts.length > 1) {
+        x += dx * 0.35; y += dy * 0.35;
+        if (moving) { pts.push([x, y]); if (pts.length > 26) pts.shift(); } else pts.shift();
+        if (dotRef.current) dotRef.current.style.transform = `translate(${x}px, ${y}px)`;
+        if (trailRef.current) trailRef.current.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    window.addEventListener('mousemove', move);
+    raf = requestAnimationFrame(loop);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      cancelAnimationFrame(raf);
+      document.body.classList.remove('has-cursor');
+    };
+  }, []);
+
+  // Scroll-driven story + ticket stack
+  useEffect(() => {
+    const measure = () => {
+      const vh = window.innerHeight || 800;
+      if (storyRef.current) {
+        const r = storyRef.current.getBoundingClientRect();
+        setProg(clamp((vh * 0.8 - r.top) / (r.height * 0.75)));
+      }
+      if (benRef.current) {
+        const b = benRef.current.getBoundingClientRect();
+        const bp = clamp((vh / 2 - 200 - b.top) / Math.max(1, b.height - 520));
+        const top = Math.min(3, Math.floor(bp * 4));
+        setBen({ top, f: clamp(bp * 4 - top) });
+      }
+    };
+    measure();
+    window.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      window.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  // Story figure transforms
+  const d = (1 - prog) * 70;
+  const rot = (1 - prog) * 28;
+  const loopBack = clamp(1 - (prog - 0.35) / 0.3) * 100;
+  const loopFront = clamp(1 - (prog - 0.65) / 0.3) * 100;
+
+  const cardStyle = (i: number): React.CSSProperties => {
+    if (i < ben.top) return { transform: 'translate(-30%, -120%) rotate(-14deg)', opacity: 0, zIndex: 4 - i };
+    const k = i - ben.top;
+    return { transform: `translateY(${k * 12}px) scale(${1 - k * 0.03}) rotate(${TILT[i]}deg)`, opacity: 1, zIndex: 4 - i };
+  };
+  const stubStyle = (i: number): React.CSSProperties => {
+    const a = i === ben.top ? clamp((ben.f - 0.1) / 0.6) : 0;
+    return {
+      transform: `translate(${a * 28}px, ${a * 140}px) rotate(${a * 18}deg)`,
+      opacity: a > 0.75 ? Math.max(0, 1 - (a - 0.75) * 4) : 1,
+    };
+  };
+
+  return (
+    <div className="root">
+      {/* Paper texture + grain */}
+      <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 40, opacity: 0.55 }}>
+        <filter id="paper" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves={5} result="n" />
+          <feDiffuseLighting in="n" lightingColor="#ffffff" surfaceScale={1.6}>
+            <feDistantLight azimuth={45} elevation={58} />
+          </feDiffuseLighting>
+        </filter>
+        <rect width="100%" height="100%" filter="url(#paper)" />
+      </svg>
+      <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 41, opacity: 0.12 }}>
+        <filter id="grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves={3} stitchTiles="stitch" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#grain)" />
+      </svg>
+
+      {/* Cursor */}
+      <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 60, mixBlendMode: 'normal' }}>
+        <polyline ref={trailRef} fill="none" stroke="#A3202E" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <div ref={dotRef} aria-hidden="true" className="cursor-dot" style={{ transform: 'translate(-100px,-100px)' }} />
+
+      {/* Intro */}
+      {introOn && (
+        <div className="intro">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/intro.webp" alt="Filum" />
+        </div>
+      )}
+
+      {/* Nav */}
+      <header className="wrap nav">
+        <a href="#" className="brand" aria-label="Filum home">
+          <FilumMark size={32} />
+          <span className="wordmark">FILUM</span>
+        </a>
+        <nav className="nav-links">
+          <a href="#story">The story</a>
+          <a href="#benefits">Why Filum</a>
+          <a href="#how">How it works</a>
+          <a className="btn btn-sm" href="#waitlist">Join waitlist</a>
+        </nav>
+      </header>
+
+      {/* Hero */}
+      <section className="hero">
+        <div className="blob" aria-hidden="true" style={{ width: 900, height: 900, right: -220, top: -160, background: 'radial-gradient(circle at 40% 40%, #A3202E 0%, #6B0F1A 38%, rgba(107,15,26,0) 70%)', filter: 'blur(32px)', opacity: 0.9 }} />
+        <div className="blob" aria-hidden="true" style={{ width: 600, height: 600, left: -200, bottom: -220, background: 'radial-gradient(circle, #D9B8A0 0%, rgba(217,184,160,0) 70%)', filter: 'blur(24px)', animationDelay: '-6s' }} />
+        <div className="wrap" style={{ position: 'relative', zIndex: 2, width: '100%', paddingTop: 48, paddingBottom: 96 }}>
+          <p className="eyebrow" style={{ marginBottom: 32 }}>From students for students</p>
+          <h1 className="display" style={{ maxWidth: 1000 }}>
+            {HERO.map((t, i) => (
+              <span key={i}>
+                <span className={`fw ${i >= 5 ? 'serif-i' : ''}`} style={{ animationDelay: `${(3.0 + i * 0.07).toFixed(2)}s` }}>
+                  {t}
+                </span>{' '}
+              </span>
+            ))}
+          </h1>
+          <p className="lead" style={{ margin: '32px 0 0', maxWidth: 560 }}>
+            Real dates with fellow students. No swiping, no chatting – one match every Thursday, picked for you.
+          </p>
+          <div style={{ marginTop: 48, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+            <a className="btn" href="#waitlist">Join the waitlist</a>
+            <a className="link-line" href="#story">Read the story</a>
+          </div>
+        </div>
+      </section>
+
+      {/* Story */}
+      <section id="story" ref={storyRef} className="wrap story">
+        <div className="story-figure">
+          <p className="eyebrow" style={{ marginBottom: 24 }}>Plato, Symposium · c. 385 BC</p>
+          <svg role="img" aria-label="Two figures move together into a whole circle as you scroll, and a red thread wraps around them" viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 380, height: 'auto', overflow: 'visible' }}>
+            <path transform="rotate(-24 150 150)" d={LOOP_BACK} pathLength={100} strokeDasharray={100} strokeDashoffset={loopBack} fill="none" stroke="#A3202E" strokeWidth={6} strokeLinecap="round" />
+            <FigureHalf fill="#6B0F1A" transform={`translate(${-d} 0) rotate(${-rot} 150 150)`} />
+            <FigureHalf fill="#6B0F1A" transform={`translate(${d} 0) rotate(${180 - rot} 150 150)`} />
+            <path transform="rotate(-24 150 150)" d={LOOP_FRONT} pathLength={100} strokeDasharray={100} strokeDashoffset={loopFront} fill="none" stroke="#A3202E" strokeWidth={6} strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="story-text">
+          <figure style={{ margin: '0 0 64px' }}>
+            <blockquote lang="grc" className="quote">„τοῦ ὅλου οὖν τῇ ἐπιθυμίᾳ καὶ διώξει ἔρως ὄνομα.“</blockquote>
+            <figcaption style={{ marginTop: 16, fontSize: 14, lineHeight: '20px', color: 'var(--ink-soft)' }}>
+              The desire and pursuit of the whole is called love. <span style={{ opacity: 0.7 }}>— Plato, Symposium 192e</span>
+            </figcaption>
+          </figure>
+          <p className="story-p">
+            {STORY.map((t, i) => (
+              <span key={i}>
+                <span
+                  style={{
+                    opacity: clamp(prog * STORY.length * 1.1 - i, 0.12, 1),
+                    fontStyle: i >= STORY_ACCENT ? 'italic' : 'normal',
+                    color: i >= STORY_ACCENT ? 'var(--red)' : 'var(--ink)',
+                  }}
+                >
+                  {t}
+                </span>{' '}
+              </span>
+            ))}
+          </p>
+        </div>
+      </section>
+
+      {/* Benefits – ticket stack */}
+      <section id="benefits" ref={benRef} className="benefits">
+        <div className="wrap benefits-sticky">
+          <div style={{ flex: '1 1 320px' }}>
+            <p className="eyebrow">Why Filum</p>
+            <h2 className="h2">Less swiping. <span className="serif-i">More dating.</span></h2>
+            <p style={{ margin: '32px 0 0', fontSize: 14, lineHeight: '20px', color: 'var(--ink-soft)' }}>
+              Scroll to see the next ticket · <span style={{ fontFamily: 'var(--f-display)', fontSize: 12 }}>0{ben.top + 1} / 04</span>
+            </p>
+          </div>
+          <div className="ticket-stack">
+            {TICKETS.map((t, i) => (
+              <div key={t.no} className="ticket" style={cardStyle(i)} aria-hidden={i !== ben.top}>
+                <div className="ticket-main" style={{ background: t.bg }}>
+                  <div className="ticket-top">
+                    <span className="admit">ADMIT TWO</span>
+                    <span className="ticket-no">Nº {t.no} / 04</span>
+                  </div>
+                  <p className="ticket-title">
+                    {t.h1}
+                    <span className="serif-i">{t.h2}</span>
+                  </p>
+                  <p className="ticket-body">{t.body}</p>
+                  <div className="ticket-details">
+                    {t.details.map(([k, v]) => (
+                      <span key={k}>
+                        {k}
+                        <br />
+                        <b>{v}</b>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="ticket-stub" style={stubStyle(i)}>
+                  <FilumMark size={56} variant="dark" />
+                  <span>FILUM · DATE Nº {t.no}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="how">
+        <div aria-hidden="true" style={{ position: 'absolute', width: 700, height: 700, left: '50%', top: -300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(163,32,46,.9) 0%, rgba(163,32,46,0) 70%)', filter: 'blur(32px)' }} />
+        <div className="wrap" style={{ position: 'relative', paddingTop: 128, paddingBottom: 128 }}>
+          <p className="eyebrow" style={{ color: 'var(--beige)', opacity: 0.7 }}>How it works</p>
+          <h2 className="h2" style={{ marginBottom: 64 }}>
+            Three steps to <span style={{ fontFamily: 'var(--f-serif)', fontStyle: 'italic', letterSpacing: 0 }}>your date.</span>
+          </h2>
+          <div className="steps">
+            {[
+              ['01', 'Tell us about you', 'A one-minute questionnaire. Share more, get better matches.'],
+              ['02', 'The Thursday drop', 'Every Thursday at 7 pm you get one match – and why you two might click.'],
+              ['03', 'Go on a date', 'Share when you’re free, we suggest the place and time. No chatting first, just meet.'],
+            ].map(([n, h, p]) => (
+              <div key={n} className="step">
+                <div className="step-no">{n}</div>
+                <h3 className="h3">{h}</h3>
+                <p style={{ margin: 0, opacity: 0.85 }}>{p}</p>
+              </div>
+            ))}
+          </div>
+          <p style={{ margin: '96px 0 0', maxWidth: 680, fontFamily: 'var(--f-serif)', fontStyle: 'italic', fontSize: 28, lineHeight: '36px' }}>
+            Filum is open to every student in Munich – just sign up with your student email. Not studying? Every member can invite two friends.
+          </p>
+        </div>
+      </section>
+
+      {/* Waitlist */}
+      <section id="waitlist" className="wrap waitlist">
+        <h2 className="h2" style={{ maxWidth: 880, margin: '0 auto' }}>
+          Your other half is <span className="serif-i">already waiting.</span>
+        </h2>
+        <p className="lead" style={{ margin: '24px auto 0', maxWidth: 480 }}>
+          Sign up and be part of the first drop. <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
+        </p>
+        <WaitlistForm />
+      </section>
+
+      {/* Footer */}
+      <footer style={{ position: 'relative', zIndex: 2, padding: '0 32px' }}>
+        <div className="footer-bar" style={{ maxWidth: 1280, margin: '0 auto' }}>
+          <span>© {new Date().getFullYear()} Filum · Munich</span>
+          <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+            <a href="https://instagram.com/findfilum">Instagram</a>
+            <a href="/impressum">Impressum</a>
+            <a href="/privacy">Privacy</a>
+          </div>
+        </div>
+        <div className="footer-word" aria-hidden="true">FILUM</div>
+      </footer>
+    </div>
+  );
+}

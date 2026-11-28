@@ -1,0 +1,58 @@
+import { notFound, redirect } from 'next/navigation';
+import AppShell from '@/components/AppShell';
+import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+
+export const dynamic = 'force-dynamic';
+
+type Row = { gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string };
+
+export default async function Admin() {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/#waitlist');
+  const admins = (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!user.email || !admins.includes(user.email.toLowerCase())) notFound();
+
+  const { data, error } = await supabaseAdmin()
+    .from('profiles')
+    .select('gender, university, verified_via, long_answers, created_at')
+    .order('created_at', { ascending: false });
+  const rows = (data || []) as Row[];
+
+  const total = rows.length;
+  const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+  const women = rows.filter((r) => r.gender === 'woman').length;
+  const invited = rows.filter((r) => r.verified_via === 'invite').length;
+  const withLong = rows.filter((r) => r.long_answers && Object.keys(r.long_answers as object).length > 0).length;
+  const lastWeek = rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 864e5).length;
+
+  const byUni = new Map<string, number>();
+  rows.forEach((r) => {
+    const k = r.verified_via === 'invite' ? 'Invited' : r.university || 'Other';
+    byUni.set(k, (byUni.get(k) || 0) + 1);
+  });
+
+  return (
+    <AppShell>
+      <p className="eyebrow">Admin</p>
+      <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px' }}>Waitlist</h1>
+      {error && <p className="form-msg err">Could not load data: {error.message}</p>}
+      <div className="stats">
+        <div className="stat"><b>{total}</b>Sign-ups</div>
+        <div className="stat"><b>{lastWeek}</b>Last 7 days</div>
+        <div className="stat"><b>{pct(women)}%</b>Women (goal ≥ 35–40%)</div>
+        <div className="stat"><b>{pct(withLong)}%</b>Long questionnaire</div>
+        <div className="stat"><b>{invited}</b>Joined via invite</div>
+      </div>
+      <h2 className="h3">By university</h2>
+      <table className="data">
+        <thead><tr><th>University</th><th>Sign-ups</th><th>Share</th></tr></thead>
+        <tbody>
+          {[...byUni.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+            <tr key={k}><td>{k}</td><td>{n}</td><td>{pct(n)}%</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </AppShell>
+  );
+}

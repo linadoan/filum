@@ -5,6 +5,7 @@ import { readToken } from '@/lib/match-token';
 import { DECLINE_REASONS } from '@/lib/decline';
 import { batchLabel, batchMap } from '@/lib/batch';
 import { FilumMark } from '@/components/FilumMark';
+import TearForm from '@/components/TearForm';
 import { deadline, giveFeedback, report, respond } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ type View = {
   them: { first_name: string; age: number; university: string | null } | null;
   myAnswer: string | null; theirContact: string | null; expired: boolean;
   myFeedback: { met?: string; again?: string } | null;
+  respondedAt: string | null;
 };
 
 /** Sample data for /m/preview (the admin's test email). Nothing is saved there. */
@@ -25,7 +27,7 @@ function previewView(state?: string): View {
     reasons: ['Honesty is in both of your top 3 values.', 'You’re both into music & concerts and film & series.', 'Two introverts – you’ll get each other’s social battery.'],
     starter: 'Ask about their favourite music moment this year.',
     them: { first_name: 'Alex', age: 24, university: 'LMU München' },
-    myAnswer: state === 'waiting' ? 'yes' : null, theirContact: status === 'confirmed' ? '@alex.muc' : null, expired: false, myFeedback: null,
+    myAnswer: state === 'waiting' || state === 'date' ? 'yes' : null, theirContact: status === 'confirmed' ? '@alex.muc' : null, expired: false, myFeedback: null, respondedAt: new Date().toISOString(),
   };
 }
 
@@ -33,10 +35,10 @@ const ok = { textAlign: 'left' as const, margin: '16px 0 0' };
 
 export default async function MatchPage({ params, searchParams }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ thanks?: string; answer?: string; state?: string; report?: string }>;
+  searchParams: Promise<{ thanks?: string; answer?: string; state?: string; report?: string; done?: string }>;
 }) {
   const { token } = await params;
-  const { thanks, answer, state, report: showReport } = await searchParams;
+  const { thanks, answer, state, report: showReport, done } = await searchParams;
   const preview = token === 'preview';
   let v: View;
 
@@ -55,13 +57,55 @@ export default async function MatchPage({ params, searchParams }: {
       myAnswer: m[`${t.side}_response`], theirContact: m[`${other}_contact`],
       expired: m.status === 'proposed' && Date.now() > (await deadline(m.week)),
       myFeedback: m[`${t.side}_feedback`],
+      respondedAt: m[`${t.side}_responded_at`] ?? null,
     };
   }
   const bind = (fn: (token: string, fd: FormData) => Promise<void>) => fn.bind(null, token);
-  const open = v.status === 'proposed' && !v.expired && !v.myAnswer;
+  const canAnswer = v.status === 'proposed' && !v.expired;
+  const open = canAnswer && (!v.myAnswer || answer === 'no');
   const date = v.status === 'confirmed' || v.status === 'met';
   const base = `/m/${token}`;
 
+  const batchN = batchLabel(v.batch);
+  const showEnd = v.them && !answer && v.myAnswer === 'yes' && ((canAnswer) || (done && (v.status === 'confirmed' || v.status === 'met')));
+  if (showEnd) {
+    const isDate = v.status === 'confirmed' || v.status === 'met';
+    const when = new Date(v.respondedAt || Date.now()).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }).toUpperCase().replace(',', ' ·');
+    return (
+      <AppShell>
+        <div className="end">
+          {preview && <p className="mp-preview" style={{ textAlign: 'left' }}>Preview – nothing is saved. <a href="/m/preview">Start over</a> · <a href="/m/preview?state=date&done=1">If they said yes too</a></p>}
+          <div className="end-stub">
+            <FilumMark size={48} variant="dark" />
+            <span className="t">FILUM<b>BATCH {batchN}</b></span>
+            <span className="end-stamp">YES · {when}</span>
+          </div>
+          {isDate ? (
+            <>
+              <h1>It’s <span className="serif-i" style={{ color: 'var(--red)' }}>a date.</span></h1>
+              <p className="lead">{v.them!.first_name} said yes too – the two halves found each other. {v.theirContact ? 'Reach them here:' : 'They didn’t leave a contact, but yours has been shared – expect a message.'}</p>
+              {v.theirContact && <p className="mp-contact">{v.theirContact}</p>}
+              <p className="end-plato">Find a time this week or next. Meet somewhere public and tell a friend where you’ll be.</p>
+              <div className="end-actions">
+                <a className="btn" href={base}>Open my match</a>
+                <a className="btn-text" href="/account">To my profile</a>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1>Your half is <span className="serif-i" style={{ color: 'var(--red)' }}>torn off.</span></h1>
+              <p className="lead">{v.them!.first_name} has the other half. If they say yes too, the two halves meet – and you’ll both get each other’s contact. We’ll email you either way.</p>
+              <p className="end-plato"><small>PLATO, SYMPOSIUM</small>Two halves, looking for each other – just like Plato said.</p>
+              <div className="end-actions">
+                <a className="btn btn-outline" href="/account">To my profile</a>
+                <a className="btn-text" href={`${base}?answer=no`}>Changed your mind? Not this time</a>
+              </div>
+            </>
+          )}
+        </div>
+      </AppShell>
+    );
+  }
   const drop = new Date(v.week + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
   const batch = batchLabel(v.batch);
 
@@ -116,7 +160,7 @@ export default async function MatchPage({ params, searchParams }: {
               </>
             )}
             {open && answer === 'yes' && (
-              <form action={bind(respond)}>
+              <TearForm action={bind(respond)}>
                 <input type="hidden" name="answer" value="yes" />
                 <h2>Great – <span className="serif-i">one last thing.</span></h2>
                 <p className="sub">Shared only if you both say yes. Leave it empty and we share your email instead.</p>
@@ -128,7 +172,7 @@ export default async function MatchPage({ params, searchParams }: {
                   <button className="btn" type="submit">I’m in</button>
                   <a className="btn-text" href={`${base}?answer=no`}>Changed your mind?</a>
                 </div>
-              </form>
+              </TearForm>
             )}
             {open && answer === 'no' && (
               <form action={bind(respond)}>

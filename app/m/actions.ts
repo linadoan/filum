@@ -26,7 +26,7 @@ async function fileReport(m: { id: string; week: string; user_a: string; user_b:
 }
 
 export async function respond(token: string, formData: FormData) {
-  if (token === 'preview') redirect(`/m/preview?state=${formData.get('answer') === 'yes' ? 'waiting' : 'declined'}`);
+  if (token === 'preview') redirect(formData.get('answer') === 'yes' ? '/m/preview?state=waiting&done=1' : '/m/preview?state=declined');
   const { m, side, other } = await load(token);
   const back = `/m/${token}`;
   if (m.status !== 'proposed' || Date.now() > (await deadline(m.week))) redirect(back);
@@ -35,14 +35,14 @@ export async function respond(token: string, formData: FormData) {
   const decline = answer === 'no'
     ? { reasons: formData.getAll('reason').map(String).filter((r) => DECLINE_REASONS.includes(r)), note: String(formData.get('note') || '').trim().slice(0, 500) || null }
     : null;
-  const mine = { [`${side}_response`]: answer, [`${side}_contact`]: answer === 'yes' ? contact : null, [`${side}_decline`]: decline };
+  const core = { [`${side}_response`]: answer, [`${side}_contact`]: answer === 'yes' ? contact : null };
+  const mine = { ...core, [`${side}_decline`]: decline, [`${side}_responded_at`]: new Date().toISOString() };
   const theirs = m[`${other}_response`];
   const status = answer === 'no' || theirs === 'no' ? 'declined' : theirs === 'yes' ? 'confirmed' : 'proposed';
   const db = supabaseAdmin();
   let { error } = await db.from('matches').update({ ...mine, status }).eq('id', m.id);
-  if (error) { // decline columns missing (migration 0009 not run yet)
-    delete mine[`${side}_decline`];
-    ({ error } = await db.from('matches').update({ ...mine, status }).eq('id', m.id));
+  if (error) { // newer columns missing (migrations 0009/0010 not run yet)
+    ({ error } = await db.from('matches').update({ ...core, status }).eq('id', m.id));
     if (error) console.error('[respond]', error.code, error.message);
   }
 
@@ -64,7 +64,7 @@ export async function respond(token: string, formData: FormData) {
       }
     }
   }
-  redirect(back);
+  redirect(answer === 'yes' ? `${back}?done=1` : back);
 }
 
 export async function giveFeedback(token: string, formData: FormData) {

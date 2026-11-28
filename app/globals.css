@@ -285,3 +285,42 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
   .mp-panel h2 { font-size: 24px; line-height: 32px; }
   .mp-foot { flex-direction: column; align-items: stretch; text-align: center; }
 }
+
+/* Tear-off on "I'm in" */
+.mp-ticket.tearing .ticket-stub { transition: none; transform-origin: 0 0; animation: tear 1.2s cubic-bezier(.5, 0, .7, .4) forwards; }
+@keyframes tear {
+  0% { transform: none; }
+  10% { transform: rotate(2deg); }
+  20% { transform: rotate(-1.5deg); }
+  32% { transform: rotate(4deg) translateX(6px); }
+  100% { transform: translate(60px, 110vh) rotate(28deg); opacity: .9; }
+}
+.mp.leaving > :not(.mp-ticket) { transition: opacity .4s ease; opacity: 0; }
+.mp.leaving { animation: mp-out .35s ease 1s forwards; }
+@keyframes mp-out { to { opacity: 0; transform: translateY(-8px); } }
+@media (max-width: 640px) {
+  .mp-ticket.tearing .ticket-stub { transform-origin: 0 0; animation-name: tear-down; }
+  @keyframes tear-down {
+    0% { transform: none; } 12% { transform: rotate(-1.5deg); } 24% { transform: rotate(1.5deg); }
+    36% { transform: rotate(-4deg) translateY(4px); }
+    100% { transform: translate(-30px, 100vh) rotate(-22deg); }
+  }
+}
+
+/* End page */
+.end { max-width: 640px; margin: 64px auto 0; text-align: center; }
+.end-stub { margin-top: 24px; position: relative; display: inline-flex; align-items: center; gap: 20px; padding: 20px 28px; background: var(--red); border-radius: 12px; color: var(--beige); transform: rotate(-5deg); box-shadow: 0 16px 32px rgba(62, 8, 16, .2); animation: stub-in .7s cubic-bezier(.2, .8, .2, 1.2) both; }
+.end-stub::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; border-left: 2px dashed rgba(239, 230, 216, .6); }
+.end-stub .t { text-align: left; font-family: var(--f-display); font-size: 11px; line-height: 16px; letter-spacing: .25em; }
+.end-stub .t b { display: block; font-size: 16px; line-height: 24px; letter-spacing: .15em; }
+.end-stamp { position: absolute; right: -28px; top: -22px; padding: 6px 10px; border: 2px solid var(--petrol-light); border-radius: 8px; color: var(--petrol-light); background: rgba(239, 230, 216, .92); font-family: var(--f-display); font-size: 10px; line-height: 14px; letter-spacing: .15em; transform: rotate(9deg); animation: stamp .35s ease .6s both; }
+@keyframes stub-in { from { opacity: 0; transform: translateY(-40px) rotate(-14deg); } to { opacity: 1; transform: rotate(-5deg); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(9deg) scale(1.8); } to { opacity: 1; transform: rotate(9deg) scale(1); } }
+.end h1 { margin: 56px 0 16px; font-family: var(--f-display); font-weight: 400; font-size: 48px; line-height: 56px; letter-spacing: -.02em; }
+.end .lead { margin: 0 auto; max-width: 520px; }
+.end-plato { margin: 40px auto 0; max-width: 420px; font-size: 14px; line-height: 20px; color: var(--ink-soft); }
+.end-plato small { display: block; margin-bottom: 4px; font-family: var(--f-display); font-size: 10px; letter-spacing: .2em; color: var(--petrol); }
+.end-actions { margin-top: 48px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.end .mp-contact { font-size: 24px; line-height: 32px; }
+@media (max-width: 640px) { .end { margin-top: 40px; } .end h1 { font-size: 34px; line-height: 42px; margin-top: 48px; } .end-stamp { right: -12px; } }
+@media (prefers-reduced-motion: reduce) { .end-stub, .end-stamp { animation: none; } }

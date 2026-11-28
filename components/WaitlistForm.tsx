@@ -28,9 +28,12 @@ export default function WaitlistForm() {
 
   if (state.status === 'sent') {
     return (
-      <p className="form-msg ok" role="status">
-        Check your inbox at {state.email} – click the link to finish signing up.
-      </p>
+      <div role="status">
+        <p className="form-msg ok">Check your inbox at {state.email} – click the link to finish signing up.</p>
+        <p className="form-msg">
+          Nothing there after a few minutes? Check your <b>spam or junk folder</b> and mark the email as “not spam”, so the next one lands in your inbox.
+        </p>
+      </div>
     );
   }
 

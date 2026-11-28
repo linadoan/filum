@@ -15,6 +15,7 @@ export default async function More() {
   return (
     <AppShell>
       <div className="card">
+        <a href="/account" className="back">← My profile</a>
         <p className="eyebrow">Step 2 of 2 · optional</p>
         <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px', marginBottom: 16 }}>
           A little <span className="serif-i">more about you.</span>

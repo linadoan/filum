@@ -5,7 +5,7 @@ import { computeMatches, saveDrop, sendMatchEmails, sendTestEmail } from './matc
 
 export const dynamic = 'force-dynamic';
 
-type Row = { gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string };
+type Row = { gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string; source?: string | null; heard_from?: string | null; paused?: boolean };
 
 export default async function Admin() {
   const supabase = await supabaseServer();
@@ -16,7 +16,7 @@ export default async function Admin() {
 
   const { data, error } = await supabaseAdmin()
     .from('profiles')
-    .select('gender, university, verified_via, long_answers, created_at')
+    .select('*')
     .order('created_at', { ascending: false });
   const rows = (data || []) as Row[];
 
@@ -42,6 +42,15 @@ export default async function Admin() {
     unsent = count || 0;
   }
 
+  const count = (key: (r: Row) => string) => {
+    const m = new Map<string, number>();
+    rows.forEach((r) => m.set(key(r), (m.get(key(r)) || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const bySource = count((r) => r.source || '(no link)');
+  const byHeard = count((r) => r.heard_from || '(not answered)');
+  const paused = rows.filter((r) => r.paused).length;
+
   return (
     <AppShell>
       <p className="eyebrow">Admin</p>
@@ -53,6 +62,20 @@ export default async function Admin() {
         <div className="stat"><b>{pct(women)}%</b>Women (goal ≥ 35–40%)</div>
         <div className="stat"><b>{pct(withLong)}%</b>Long questionnaire</div>
         <div className="stat"><b>{invited}</b>Joined via invite</div>
+      </div>
+      <h2 className="h3">Where they came from</h2>
+      <p style={{ margin: '0 0 16px', color: 'var(--ink-soft)' }}>
+        Link: findfilum.com/?src=tiktok, ?src=insta, ?src=lmu-flyer … (first visit counts). Self-reported: “How did you hear about us?”. {paused} paused.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 24, marginBottom: 32 }}>
+        <table className="data">
+          <thead><tr><th>Link (?src=)</th><th>Sign-ups</th></tr></thead>
+          <tbody>{bySource.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n} · {pct(n)}%</td></tr>)}</tbody>
+        </table>
+        <table className="data">
+          <thead><tr><th>Heard from</th><th>Sign-ups</th></tr></thead>
+          <tbody>{byHeard.map(([k, n]) => <tr key={k}><td>{k}</td><td>{n} · {pct(n)}%</td></tr>)}</tbody>
+        </table>
       </div>
       <h2 className="h3">By university</h2>
       <table className="data">

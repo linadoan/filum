@@ -1,5 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { cleanSource } from '@/lib/sources';
 import { supabaseServer } from '@/lib/supabase/server';
 import { isStudentEmail } from '@/lib/domains';
 
@@ -48,7 +49,7 @@ async function join(formData: FormData): Promise<JoinState> {
     options: {
       emailRedirectTo: `${await siteUrl()}/auth/callback?next=/onboarding`,
       shouldCreateUser: true,
-      data: student ? {} : { invite_code: invite },
+      data: { ...(student ? {} : { invite_code: invite }), source: cleanSource(String(formData.get('src') || '')) },
     },
   });
   if (error) {

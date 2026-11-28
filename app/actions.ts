@@ -1,7 +1,9 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { supabaseServer } from '@/lib/supabase/server';
+import { revalidatePath } from 'next/cache';
+import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
+import { HEARD_FROM, cleanSource } from '@/lib/sources';
 import { studentInstitution } from '@/lib/domains';
 import { LONG_QUESTIONS } from '@/lib/questions';
 
@@ -39,7 +41,9 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     verifiedVia = 'invite';
   }
 
-  const { error } = await supabase.from('profiles').insert({
+  const heard = String(formData.get('heard_from') || '');
+  const extra = { source: cleanSource(user.user_metadata?.source), heard_from: HEARD_FROM.includes(heard) ? heard : null };
+  const base = {
     id: user.id,
     email: user.email,
     first_name: firstName,
@@ -50,7 +54,10 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     university: institution,
     verified_via: verifiedVia,
     sensitive_consent_at: new Date().toISOString(),
-  });
+  };
+  let { error } = await supabase.from('profiles').insert({ ...base, ...extra });
+  // Tracking columns missing (migration 0006 not run yet): save without them rather than block sign-up.
+  if (error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await supabase.from('profiles').insert(base));
   if (error && error.code !== '23505') {
     console.error('[saveProfile] insert', error.code, error.message, error.details);
     return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };
@@ -94,7 +101,58 @@ export async function saveLongAnswers(_prev: ProfileState, formData: FormData): 
     console.error('[saveLongAnswers] update', error.code, error.message);
     return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };
   }
-  redirect('/onboarding?long=done');
+  redirect('/account?long=done');
+}
+
+/** Edit the short questionnaire from the account page. */
+export async function updateProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/');
+  const firstName = String(formData.get('first_name') || '').trim();
+  const age = Number(formData.get('age'));
+  const gender = String(formData.get('gender') || '');
+  const interestedIn = formData.getAll('interested_in').map(String).filter((g) => GENDERS.includes(g));
+  const lookingFor = String(formData.get('looking_for') || '');
+  if (!firstName || firstName.length > 60) return { error: 'Please enter your first name.' };
+  if (!Number.isInteger(age) || age < 18 || age > 35) return { error: 'Filum is for people aged 18 to 35.' };
+  if (!GENDERS.includes(gender)) return { error: 'Please choose your gender.' };
+  if (interestedIn.length === 0) return { error: 'Please choose who you want to date.' };
+  if (!LOOKING.includes(lookingFor)) return { error: 'Please tell us what you are looking for.' };
+  const { error } = await supabase
+    .from('profiles')
+    .update({ first_name: firstName, age, gender, interested_in: interestedIn, looking_for: lookingFor, updated_at: new Date().toISOString() })
+    .eq('id', user.id);
+  if (error) {
+    console.error('[updateProfile]', error.code, error.message);
+    return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };
+  }
+  redirect('/account?saved=1');
+}
+
+/** Pause or resume weekly matching. */
+export async function setPaused(formData: FormData) {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/');
+  const { error } = await supabase.from('profiles').update({ paused: formData.get('paused') === 'true' }).eq('id', user.id);
+  if (error) console.error('[setPaused]', error.code, error.message);
+  revalidatePath('/account');
+}
+
+/** Delete the account and all its data (profile, invites, matches cascade). */
+export async function deleteAccount(formData: FormData) {
+  if (formData.get('confirm') !== 'on') redirect('/account');
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/');
+  const { error } = await supabaseAdmin().auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error('[deleteAccount]', error.message);
+    redirect('/account?error=delete');
+  }
+  await supabase.auth.signOut();
+  redirect('/?deleted=1');
 }
 
 export async function signOut() {

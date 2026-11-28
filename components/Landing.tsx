@@ -323,7 +323,7 @@ export default function Landing() {
         <div className="wrap"><div className="footer-bar">
           <span>© {new Date().getFullYear()} Filum · Munich</span>
           <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-            <a href="/onboarding">My account</a>
+            <a href="/account">My account</a>
             <a href="https://instagram.com/findfilum">Instagram</a>
             <a href="/impressum">Impressum</a>
             <a href="/privacy">Privacy</a>

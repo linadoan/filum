@@ -23,13 +23,14 @@ export async function computeMatches(): Promise<{ result: MatchResult; names: Re
   const db = supabaseAdmin();
   const week = await dropWeek();
   const [{ data: profiles, error }, { data: past }] = await Promise.all([
-    db.from('profiles').select('id, first_name, age, gender, interested_in, looking_for, long_answers'),
+    db.from('profiles').select('*'),
     db.from('matches').select('user_a, user_b, week'),
   ]);
   if (error) throw new Error(error.message);
   const previous = new Set((past || []).map((m) => pairKey(m.user_a, m.user_b)));
   const alreadySaved = (past || []).filter((m) => m.week === week).length;
-  const result = runMatching((profiles || []) as MatchProfile[], previous);
+  const active = (profiles || []).filter((p) => !p.paused);
+  const result = runMatching(active as MatchProfile[], previous);
   const names = Object.fromEntries((profiles || []).map((p) => [p.id, `${p.first_name}, ${p.age}`]));
   return { result, names, week, alreadySaved };
 }

@@ -28,7 +28,10 @@ export default function WaitlistForm() {
     e.preventDefault();
     setPending(true);
     try {
-      const res = await fetch('/api/join', { method: 'POST', body: new FormData(e.currentTarget) });
+      const fd = new FormData(e.currentTarget);
+      const q = new URLSearchParams(window.location.search);
+      fd.set('src', q.get('src') || q.get('utm_source') || '');
+      const res = await fetch('/api/join', { method: 'POST', body: fd });
       setState(res.ok ? await res.json() : { status: 'error', message: 'Something went wrong. Please try again.' });
     } catch {
       setState({ status: 'error', message: 'No connection. Please try again.' });

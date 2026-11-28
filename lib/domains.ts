@@ -13,6 +13,7 @@ export const STUDENT_DOMAINS: Record<string, string> = {
   'campus.hff-muc.de': 'HFF München',
   'stud.lrz-muenchen.de': 'Kunsthochschulen (alt)',
   'unibw.de': 'Universität der Bundeswehr München',
+  'findfilum.com': 'Filum team',
 };
 
 /** Example addresses shown in the waitlist field (typed letter by letter). */

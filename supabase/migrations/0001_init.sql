@@ -18,7 +18,8 @@ insert into public.allowed_domains (domain, label) values
   ('stud.hmtm.de', 'Hochschule für Musik und Theater'),
   ('campus.hff-muc.de', 'HFF München'),
   ('stud.lrz-muenchen.de', 'Kunsthochschulen (alt)'),
-  ('unibw.de', 'Universität der Bundeswehr München')
+  ('unibw.de', 'Universität der Bundeswehr München'),
+  ('findfilum.com', 'Filum team')
 on conflict (domain) do nothing;
 
 create or replace function public.is_student_email(addr text)

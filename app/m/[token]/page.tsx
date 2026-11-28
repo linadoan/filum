@@ -106,6 +106,8 @@ export default async function MatchPage({ params, searchParams }: {
       </AppShell>
     );
   }
+  // Said yes → the stub was torn off; the ticket stays without it.
+  const torn = v.myAnswer === 'yes' && answer !== 'no';
   const drop = new Date(v.week + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
   const batch = batchLabel(v.batch);
 
@@ -117,7 +119,7 @@ export default async function MatchPage({ params, searchParams }: {
         )}
         <p className="eyebrow">Your match · Batch {batch}</p>
 
-        <div className="mp-ticket">
+        <div className={`mp-ticket${torn ? ' torn' : ''}`}>
           <div className="ticket-main">
             <div className="ticket-top">
               <span className="admit">ADMIT TWO</span>
@@ -141,10 +143,12 @@ export default async function MatchPage({ params, searchParams }: {
               <span>PLACE<br /><b>MUNICH</b></span>
             </div>
           </div>
-          <div className="ticket-stub">
-            <FilumMark size={56} variant="dark" />
-            <span>FILUM · BATCH {batch}</span>
-          </div>
+          {!torn && (
+            <div className="ticket-stub">
+              <FilumMark size={56} variant="dark" />
+              <span>FILUM · BATCH {batch}</span>
+            </div>
+          )}
         </div>
 
         {v.them && (

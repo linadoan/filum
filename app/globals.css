@@ -324,3 +324,10 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
 .end .mp-contact { font-size: 24px; line-height: 32px; }
 @media (max-width: 640px) { .end { margin-top: 40px; } .end h1 { font-size: 34px; line-height: 42px; margin-top: 48px; } .end-stamp { right: -12px; } }
 @media (prefers-reduced-motion: reduce) { .end-stub, .end-stamp { animation: none; } }
+/* Ticket after "I'm in": stub gone, perforation stays */
+.mp-ticket.torn { margin-right: 112px; }
+.mp-ticket.torn .ticket-main { border-right: 2px dashed rgba(107, 15, 26, .55); border-radius: 12px 2px 2px 12px; }
+@media (max-width: 640px) {
+  .mp-ticket.torn { margin-right: 0; }
+  .mp-ticket.torn .ticket-main { border-right: 2px solid var(--red); border-bottom: 2px dashed rgba(107, 15, 26, .55); border-radius: 12px 12px 2px 2px; }
+}

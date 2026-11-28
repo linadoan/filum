@@ -3,6 +3,7 @@ import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { deleteAccount, setPaused, signOut } from '@/app/actions';
 import { LONG_QUESTIONS } from '@/lib/questions';
+import { matchToken } from '@/lib/match-token';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,7 +75,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             </h2>
             <ul>{current.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
             {current.starter && <p style={{ margin: 0 }}><b>Something to ask:</b> {current.starter}</p>}
-            <p style={{ margin: '16px 0 0', color: 'var(--ink-soft)', fontSize: 14 }}>Reply “yes” or “no” to your match email – once you both say yes, we set up the date.</p>
+            <p style={{ margin: '16px 0 0', color: 'var(--ink-soft)', fontSize: 14 }}>
+              {current.status === 'confirmed' || current.status === 'met' ? 'You both said yes – it’s a date.' : current.status === 'declined' ? 'Not this time – new match next Thursday.' : 'Say yes or no by Saturday, 8 pm.'}
+            </p>
+            <a className="btn btn-sm" style={{ marginTop: 16 }} href={`/m/${matchToken(current.id, current.user_a === user.id ? 'a' : 'b')}`}>Open my match</a>
           </div>
         )}
 

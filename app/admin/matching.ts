@@ -2,7 +2,8 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
-import { matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
+import { feedbackHtml, feedbackSubject, feedbackText, matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
+import { matchUrl } from '@/lib/match-token';
 import { pairKey, runMatching, type MatchProfile, type MatchResult } from '@/lib/matching';
 
 export async function assertAdmin() {
@@ -58,6 +59,7 @@ function mailsFor(m: M, people: Map<string, P>) {
   if (!a || !b) return [];
   const one = (to: P, other: P) => {
     const data: MatchMail = {
+      link: matchUrl(m.id, to.id === m.user_a ? 'a' : 'b'),
       toName: to.first_name, partnerName: other.first_name, partnerAge: other.age,
       partnerUni: other.verified_via === 'invite' ? null : other.university,
       reasons: m.reasons, starter: m.starter || '', score: m.score, week: m.week,
@@ -94,11 +96,42 @@ export async function sendTestEmail(): Promise<void> {
   const toName = me?.first_name || 'there';
   const p = result.pairs[0];
   const data: MatchMail = p
-    ? { toName, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
-    : { toName, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
+    ? { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/account`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: p.reasons, starter: p.starter, score: p.score, week }
+    : { toName, link: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/account`, partnerName: '', partnerAge: 0, partnerUni: null, reasons: ['You’re both into music & concerts and film & series.'], starter: 'Ask about their favourite music moment this year.', score: 78, week };
   if (p) {
     const { data: other } = await supabaseAdmin().from('profiles').select('first_name, age, university').eq('id', p.b).single();
     Object.assign(data, { partnerName: other?.first_name || 'Alex', partnerAge: other?.age || 24, partnerUni: other?.university || null });
   } else Object.assign(data, { partnerName: 'Alex', partnerAge: 24, partnerUni: 'LMU München' });
   await sendBatch([{ to: user!.email!, subject: '[Test] ' + matchSubject(data), html: matchHtml(data), text: matchText(data) }]);
+}
+
+/** "How was it?" emails for dates that were confirmed in earlier weeks. Safe to press twice. */
+export async function sendFeedbackEmails(): Promise<void> {
+  await assertAdmin();
+  const db = supabaseAdmin();
+  const week = await dropWeek();
+  const { data: matches, error } = await db.from('matches').select('id, user_a, user_b').in('status', ['confirmed', 'met']).lt('week', week).is('feedback_emailed_at', null);
+  if (error) throw new Error(error.message);
+  if (!matches?.length) return;
+  const ids = [...new Set(matches.flatMap((m) => [m.user_a, m.user_b]))];
+  const { data: profiles } = await db.from('profiles').select('id, email, first_name').in('id', ids);
+  const people = new Map((profiles || []).map((p) => [p.id, p]));
+  for (const m of matches) {
+    const a = people.get(m.user_a), b = people.get(m.user_b);
+    const mails = [];
+    for (const [to, other, side] of [[a, b, 'a'], [b, a, 'b']] as const) {
+      if (!to || !other) continue;
+      const d = { toName: to.first_name, partnerName: other.first_name, link: matchUrl(m.id, side) };
+      mails.push({ to: to.email, subject: feedbackSubject(d), html: feedbackHtml(d), text: feedbackText(d) });
+    }
+    if (mails.length) await sendBatch(mails);
+    await db.from('matches').update({ feedback_emailed_at: new Date().toISOString() }).eq('id', m.id);
+  }
+  revalidatePath('/admin');
+}
+
+export async function markReportHandled(formData: FormData): Promise<void> {
+  await assertAdmin();
+  await supabaseAdmin().from('reports').update({ handled: true }).eq('id', String(formData.get('id')));
+  revalidatePath('/admin');
 }

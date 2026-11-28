@@ -6,44 +6,16 @@ const F = {
   serif: "font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-style:italic;font-weight:400;",
   body: "font-family:'Instrument Sans',Helvetica,Arial,sans-serif;",
 };
+const eyebrow = (t: string, mt = 0) => `<div style="margin:${mt}px 0 0;${F.head}font-weight:600;font-size:11px;line-height:16px;letter-spacing:3px;color:#6B0F1A;">${t}</div>`;
+const p = (html: string, mb = 24) => `<p style="margin:0 0 ${mb}px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">${html}</p>`;
+const button = (href: string, label: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background-color:#6B0F1A;"><a href="${href}" style="display:inline-block;padding:16px 32px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">${label}</a></td></tr></table>`;
+const ticket = (cells: [string, string][]) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;border-top:1px dashed #B88A8F;width:100%;"><tr>${cells
+    .map(([k, v], i) => `<td style="padding-top:16px;${i < cells.length - 1 ? 'padding-right:24px;' : ''}${F.head}font-size:10px;line-height:16px;letter-spacing:2px;color:#6B0F1A;">${k}<br><b style="font-size:13px;line-height:20px;letter-spacing:1px;">${v}</b></td>`)
+    .join('')}</tr></table>`;
 
-export type MatchMail = {
-  toName: string;
-  partnerName: string;
-  partnerAge: number;
-  partnerUni: string | null;
-  reasons: string[];
-  starter: string;
-  score: number;
-  week: string; // YYYY-MM-DD
-};
-
-export function matchSubject(m: MatchMail) {
-  return `Your Filum match: ${m.partnerName}`;
-}
-
-export function matchText(m: MatchMail) {
-  return [
-    `Hi ${m.toName},`,
-    ``,
-    `This week you’re matched with ${m.partnerName}, ${m.partnerAge}${m.partnerUni ? ` (${m.partnerUni})` : ''}.`,
-    ``,
-    `Why you two:`,
-    ...m.reasons.map((r) => `– ${r}`),
-    ``,
-    `Something to ask: ${m.starter}`,
-    ``,
-    `Next step: reply “yes” to this email by Saturday if you’re in. Once you both say yes, we’ll set up the date.`,
-    ``,
-    `Filum · From students for students · findfilum.com`,
-  ].join('\n');
-}
-
-export function matchHtml(m: MatchMail) {
-  const date = new Date(m.week + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
-  const reasons = m.reasons
-    .map((r) => `<tr><td valign="top" style="padding:0 12px 12px 0;${F.head}font-size:13px;line-height:24px;color:#0F6B60;">∞</td><td style="padding:0 0 12px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">${esc(r)}</td></tr>`)
-    .join('');
+function layout(card: string, footer: string) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"><title>Filum</title>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600&amp;family=Instrument+Serif:ital@1&amp;family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet"></head>
@@ -54,30 +26,88 @@ export function matchHtml(m: MatchMail) {
     <img src="https://findfilum.com/email-mark.png" width="56" height="56" alt="" style="display:block;border:0;">
     <div style="margin-top:12px;${F.head}font-weight:600;font-size:16px;line-height:24px;letter-spacing:3px;color:#6B0F1A;">FILUM</div>
   </td></tr>
-  <tr><td style="background-color:#F8F3EA;border:2px solid #6B0F1A;border-radius:12px;padding:40px 32px;">
-    <div style="${F.head}font-weight:600;font-size:11px;line-height:16px;letter-spacing:3px;color:#6B0F1A;">THIS WEEK’S MATCH</div>
+  <tr><td style="background-color:#F8F3EA;border:2px solid #6B0F1A;border-radius:12px;padding:40px 32px;">${card}</td></tr>
+  <tr><td align="center" style="padding:24px 16px 0;${F.body}font-size:13px;line-height:20px;color:#7a6560;">
+    ${footer}<br><br>Filum · From students for students · <a href="https://findfilum.com" style="color:#0F6B60;">findfilum.com</a>
+  </td></tr>
+</table></td></tr></table></body></html>`;
+}
+const day = (week: string) => new Date(week + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+const SAFETY = 'Something felt off? Tell us on your match page – we read every report.';
+
+// ---------- 1. The match ----------
+export type MatchMail = {
+  toName: string; partnerName: string; partnerAge: number; partnerUni: string | null;
+  reasons: string[]; starter: string; score: number; week: string; link: string;
+};
+export const matchSubject = (m: MatchMail) => `Your Filum match: ${m.partnerName}`;
+export const matchText = (m: MatchMail) =>
+  [
+    `Hi ${m.toName},`, '',
+    `This week you’re matched with ${m.partnerName}, ${m.partnerAge}${m.partnerUni ? ` (${m.partnerUni})` : ''}.`, '',
+    'Why you two:', ...m.reasons.map((r) => `– ${r}`), '',
+    `Something to ask: ${m.starter}`, '',
+    `Say yes or no by Saturday, 8 pm: ${m.link}`,
+    'Once you both say yes, you’ll get each other’s contact to plan the date.', '',
+    SAFETY,
+  ].join('\n');
+export function matchHtml(m: MatchMail) {
+  const reasons = m.reasons
+    .map((r) => `<tr><td valign="top" style="padding:0 12px 12px 0;${F.head}font-size:13px;line-height:24px;color:#0F6B60;">∞</td><td style="padding:0 0 12px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">${esc(r)}</td></tr>`)
+    .join('');
+  return layout(
+    `${eyebrow('THIS WEEK’S MATCH')}
     <p style="margin:24px 0 0;${F.body}font-size:16px;line-height:24px;color:#3a2a28;">Hi ${esc(m.toName)}, meet</p>
     <h1 style="margin:4px 0 4px;${F.head}font-weight:400;font-size:34px;line-height:40px;color:#1A1414;">${esc(m.partnerName)}, <span style="${F.serif}color:#6B0F1A;">${m.partnerAge}.</span></h1>
     ${m.partnerUni ? `<p style="margin:0;${F.body}font-size:14px;line-height:20px;color:#7a6560;">${esc(m.partnerUni)}</p>` : ''}
-    <div style="margin:32px 0 16px;${F.head}font-weight:600;font-size:11px;line-height:16px;letter-spacing:3px;color:#6B0F1A;">WHY YOU TWO</div>
+    ${eyebrow('WHY YOU TWO', 32)}<div style="height:16px"></div>
     <table role="presentation" cellpadding="0" cellspacing="0" border="0">${reasons}</table>
-    <div style="margin:20px 0 8px;${F.head}font-weight:600;font-size:11px;line-height:16px;letter-spacing:3px;color:#6B0F1A;">SOMETHING TO ASK</div>
-    <p style="margin:0 0 32px;${F.serif}font-size:22px;line-height:28px;color:#1A1414;">${esc(m.starter)}</p>
-    <p style="margin:0 0 24px;${F.body}font-size:16px;line-height:24px;color:#3a2a28;"><b>Next step:</b> reply “yes” to this email by Saturday if you’re in. Once you both say yes, we’ll set up the date.</p>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background-color:#6B0F1A;">
-      <a href="mailto:hello@findfilum.com?subject=${encodeURIComponent('Yes – ' + m.partnerName)}&amp;body=${encodeURIComponent('Yes, I’m in!')}" style="display:inline-block;padding:16px 32px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Yes, I’m in</a>
-    </td></tr></table>
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:32px;border-top:1px dashed #B88A8F;width:100%;"><tr>
-      <td style="padding-top:16px;padding-right:24px;${F.head}font-size:10px;line-height:16px;letter-spacing:2px;color:#6B0F1A;">DROP<br><b style="font-size:13px;line-height:20px;letter-spacing:1px;">THU · ${date}</b></td>
-      <td style="padding-top:16px;padding-right:24px;${F.head}font-size:10px;line-height:16px;letter-spacing:2px;color:#6B0F1A;">MATCH<br><b style="font-size:13px;line-height:20px;letter-spacing:1px;">${m.score}%</b></td>
-      <td style="padding-top:16px;${F.head}font-size:10px;line-height:16px;letter-spacing:2px;color:#6B0F1A;">PLACE<br><b style="font-size:13px;line-height:20px;letter-spacing:1px;">MUNICH</b></td>
-    </tr></table>
-  </td></tr>
-  <tr><td align="center" style="padding:24px 16px 0;${F.body}font-size:13px;line-height:20px;color:#7a6560;">
-    Not feeling it? Reply “no” – no hard feelings, we’ll try again next week.<br><br>
-    Filum · From students for students · <a href="https://findfilum.com" style="color:#0F6B60;">findfilum.com</a>
-  </td></tr>
-</table></td></tr></table></body></html>`;
+    ${eyebrow('SOMETHING TO ASK', 20)}
+    <p style="margin:8px 0 32px;${F.serif}font-size:22px;line-height:28px;color:#1A1414;">${esc(m.starter)}</p>
+    ${p('<b>Say yes or no by Saturday, 8 pm.</b> Once you both say yes, you’ll get each other’s contact to plan the date.')}
+    ${button(m.link, 'Yes or no?')}
+    ${ticket([['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`], ['PLACE', 'MUNICH']])}`,
+    SAFETY,
+  );
+}
+
+// ---------- 2. Both said yes ----------
+export type ConfirmedMail = { toName: string; partnerName: string; partnerContact: string | null; dateIdea: string | null; link: string };
+export const confirmedSubject = (m: ConfirmedMail) => `It’s a date: ${m.partnerName} said yes too`;
+export const confirmedText = (m: ConfirmedMail) =>
+  [
+    `Hi ${m.toName},`, '', `${m.partnerName} said yes too!`, '',
+    m.partnerContact ? `Reach ${m.partnerName} here: ${m.partnerContact}` : `${m.partnerName} didn’t leave a contact – yours has been shared, so expect a message.`,
+    m.dateIdea ? `You both like: ${m.dateIdea}` : '', '',
+    `Your match page: ${m.link}`, '', SAFETY,
+  ].join('\n');
+export function confirmedHtml(m: ConfirmedMail) {
+  return layout(
+    `${eyebrow('IT’S A DATE')}
+    <h1 style="margin:24px 0 16px;${F.head}font-weight:400;font-size:30px;line-height:36px;color:#1A1414;">${esc(m.partnerName)} <span style="${F.serif}color:#6B0F1A;">said yes too.</span></h1>
+    ${m.partnerContact
+      ? p(`Reach ${esc(m.partnerName)} here: <b>${esc(m.partnerContact)}</b>`)
+      : p(`${esc(m.partnerName)} didn’t leave a contact, but yours has been shared – expect a message soon.`)}
+    ${m.dateIdea ? p(`You both picked <b>${esc(m.dateIdea.toLowerCase())}</b> as the ideal first date. Just saying.`) : ''}
+    ${p('Meet somewhere public, tell a friend where you’ll be, and have fun.')}
+    ${button(m.link, 'Open my match')}`,
+    SAFETY,
+  );
+}
+
+// ---------- 3. How was it? ----------
+export type FeedbackMail = { toName: string; partnerName: string; link: string };
+export const feedbackSubject = (m: FeedbackMail) => `How was it with ${m.partnerName}?`;
+export const feedbackText = (m: FeedbackMail) =>
+  [`Hi ${m.toName},`, '', `Did you meet ${m.partnerName}? Two taps help us make your next match better:`, m.link, '', SAFETY].join('\n');
+export function feedbackHtml(m: FeedbackMail) {
+  return layout(
+    `${eyebrow('QUICK QUESTION')}
+    <h1 style="margin:24px 0 16px;${F.head}font-weight:400;font-size:30px;line-height:36px;color:#1A1414;">How was it <span style="${F.serif}color:#6B0F1A;">with ${esc(m.partnerName)}?</span></h1>
+    ${p('Two taps – it’s private and helps us make your next match better.')}
+    ${button(m.link + '#feedback', 'Give feedback')}`,
+    SAFETY,
+  );
 }
 
 /** Send up to 100 mails per call via Resend's batch API. */
@@ -88,10 +118,13 @@ export async function sendBatch(mails: { to: string; subject: string; html: stri
     const res = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        mails.slice(i, i + 100).map((m) => ({ from: 'Filum <hello@findfilum.com>', reply_to: 'hello@findfilum.com', ...m })),
-      ),
+      body: JSON.stringify(mails.slice(i, i + 100).map((m) => ({ from: 'Filum <hello@findfilum.com>', reply_to: 'hello@findfilum.com', ...m }))),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
   }
+}
+
+/** Plain alert to the team inbox. */
+export async function alertTeam(subject: string, text: string) {
+  await sendBatch([{ to: 'hello@findfilum.com', subject: `[Filum] ${subject}`, text, html: `<pre style="font:14px/20px monospace;white-space:pre-wrap">${esc(text)}</pre>` }]);
 }

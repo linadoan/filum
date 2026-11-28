@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
-import { computeMatches, saveDrop, sendMatchEmails, sendTestEmail } from './matching';
+import { computeMatches, markReportHandled, saveDrop, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,10 +37,17 @@ export default async function Admin() {
   let matchErr = '';
   try { matching = await computeMatches(); } catch (e) { matchErr = (e as Error).message; }
   let unsent = 0;
-  if (matching?.alreadySaved) {
-    const { count } = await supabaseAdmin().from('matches').select('id', { count: 'exact', head: true }).eq('week', matching.week).is('emailed_at', null);
-    unsent = count || 0;
-  }
+  type Saved = { id: string; week: string; user_a: string; user_b: string; score: number; status: string; a_response: string | null; b_response: string | null; a_feedback: { met?: string; again?: string } | null; b_feedback: { met?: string; again?: string } | null; emailed_at: string | null; feedback_emailed_at: string | null };
+  const { data: savedRows } = await supabaseAdmin().from('matches').select('*').order('week', { ascending: false });
+  const saved = (savedRows || []) as Saved[];
+  if (matching?.alreadySaved) unsent = saved.filter((m) => m.week === matching!.week && !m.emailed_at).length;
+  const thisWeek = saved.filter((m) => m.week === matching?.week);
+  const feedbackDue = saved.filter((m) => ['confirmed', 'met'].includes(m.status) && m.week < (matching?.week || '') && !m.feedback_emailed_at).length;
+  const weeks = [...new Set(saved.map((m) => m.week))];
+  const { data: reportRows } = await supabaseAdmin().from('reports').select('*').order('created_at', { ascending: false });
+  const reports = (reportRows || []) as { id: string; match_id: string; reporter: string; reported: string; message: string; handled: boolean; created_at: string }[];
+  const name = (id: string) => (matching?.names[id] || id.slice(0, 8));
+  const ans = (v: string | null) => (v === 'yes' ? '✓' : v === 'no' ? '✗' : '…');
 
   const count = (key: (r: Row) => string) => {
     const m = new Map<string, number>();
@@ -132,6 +139,55 @@ export default async function Admin() {
           )}
         </>
       )}
+
+      {thisWeek.length > 0 && (
+        <>
+          <h2 className="h3" style={{ marginTop: 48 }}>This week’s answers</h2>
+          <p>{thisWeek.filter((m) => m.status === 'confirmed' || m.status === 'met').length} dates · {thisWeek.filter((m) => m.status === 'declined').length} declined · {thisWeek.filter((m) => m.status === 'proposed').length} waiting</p>
+          <table className="data">
+            <thead><tr><th>Pair</th><th>Answers</th><th>Status</th></tr></thead>
+            <tbody>{thisWeek.map((m) => <tr key={m.id}><td>{name(m.user_a)} × {name(m.user_b)}</td><td>{ans(m.a_response)} {ans(m.b_response)}</td><td>{m.status}</td></tr>)}</tbody>
+          </table>
+        </>
+      )}
+
+      <h2 className="h3" style={{ marginTop: 48 }}>Past weeks</h2>
+      {feedbackDue > 0 && (
+        <form action={sendFeedbackEmails} style={{ margin: '12px 0' }}>
+          <button className="btn btn-sm" type="submit">Send “How was it?” emails ({feedbackDue} dates)</button>
+        </form>
+      )}
+      <table className="data">
+        <thead><tr><th>Week</th><th>Pairs</th><th>Both yes</th><th>Met</th><th>Want to see again</th></tr></thead>
+        <tbody>
+          {weeks.map((w) => {
+            const ms = saved.filter((m) => m.week === w);
+            const fbs = ms.flatMap((m) => [m.a_feedback, m.b_feedback]).filter(Boolean);
+            return (
+              <tr key={w}>
+                <td>{w}</td><td>{ms.length}</td>
+                <td>{ms.filter((m) => ['confirmed', 'met'].includes(m.status)).length}</td>
+                <td>{ms.filter((m) => m.status === 'met').length}</td>
+                <td>{fbs.filter((f) => f!.again === 'yes').length} of {fbs.length} answers</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      <h2 className="h3" style={{ marginTop: 48 }}>Reports ({reports.filter((r) => !r.handled).length} open)</h2>
+      {reports.length === 0 && <p style={{ color: 'var(--ink-soft)' }}>None.</p>}
+      {reports.map((r) => (
+        <div key={r.id} className="match-card" style={{ opacity: r.handled ? 0.5 : 1 }}>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
+            {new Date(r.created_at).toLocaleString('de-DE')} · {name(r.reporter)} reported {name(r.reported)}
+          </p>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{r.message}</p>
+          {!r.handled && (
+            <form action={markReportHandled}><input type="hidden" name="id" value={r.id} /><button className="linkbtn" type="submit">Mark handled</button></form>
+          )}
+        </div>
+      ))}
     </AppShell>
   );
 }

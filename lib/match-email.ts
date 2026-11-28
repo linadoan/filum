@@ -33,7 +33,7 @@ function layout(card: string, footer: string) {
 </table></td></tr></table></body></html>`;
 }
 const day = (week: string) => new Date(week + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
-const SAFETY = 'Something felt off? Tell us on your match page – we read every report.';
+const SAFETY = 'Something felt off? Tell us on your match page or reply to this email – we read every message.';
 
 // ---------- 1. The match ----------
 export type MatchMail = {
@@ -47,7 +47,9 @@ export const matchText = (m: MatchMail) =>
     `This week you’re matched with ${m.partnerName}, ${m.partnerAge}${m.partnerUni ? ` (${m.partnerUni})` : ''}.`, '',
     'Why you two:', ...m.reasons.map((r) => `– ${r}`), '',
     `Something to ask: ${m.starter}`, '',
-    `Say yes or no by Saturday, 8 pm: ${m.link}`,
+    `Yes, I’m in: ${m.link}?answer=yes`,
+    `Not this time: ${m.link}?answer=no`,
+    'Please answer by Saturday, 8 pm.',
     'Once you both say yes, you’ll get each other’s contact to plan the date.', '',
     SAFETY,
   ].join('\n');
@@ -65,7 +67,11 @@ export function matchHtml(m: MatchMail) {
     ${eyebrow('SOMETHING TO ASK', 20)}
     <p style="margin:8px 0 32px;${F.serif}font-size:22px;line-height:28px;color:#1A1414;">${esc(m.starter)}</p>
     ${p('<b>Say yes or no by Saturday, 8 pm.</b> Once you both say yes, you’ll get each other’s contact to plan the date.')}
-    ${button(m.link, 'Yes or no?')}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td style="border-radius:999px;background-color:#6B0F1A;"><a href="${m.link}?answer=yes" style="display:inline-block;padding:16px 28px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Yes, I’m in</a></td>
+      <td style="width:12px"></td>
+      <td style="border-radius:999px;border:2px solid #6B0F1A;"><a href="${m.link}?answer=no" style="display:inline-block;padding:14px 24px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#6B0F1A;text-decoration:none;border-radius:999px;">Not this time</a></td>
+    </tr></table>
     ${ticket([['DROP', `THU · ${day(m.week)}`], ['MATCH', `${m.score}%`], ['PLACE', 'MUNICH']])}`,
     SAFETY,
   );

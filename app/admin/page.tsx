@@ -154,6 +154,21 @@ export default async function Admin() {
         </>
       )}
 
+      {(() => {
+        const declines = saved.flatMap((m) => [(m as unknown as { a_decline?: { reasons?: string[] } }).a_decline, (m as unknown as { b_decline?: { reasons?: string[] } }).b_decline]).filter(Boolean);
+        const tally = new Map<string, number>();
+        declines.forEach((d) => (d!.reasons || []).forEach((r) => tally.set(r, (tally.get(r) || 0) + 1)));
+        return declines.length > 0 && (
+          <>
+            <h2 className="h3" style={{ marginTop: 48 }}>Why people said no</h2>
+            <table className="data">
+              <thead><tr><th>Reason</th><th>Times</th></tr></thead>
+              <tbody>{[...tally.entries()].sort((x, y) => y[1] - x[1]).map(([r, n]) => <tr key={r}><td>{r}</td><td>{n}</td></tr>)}</tbody>
+            </table>
+          </>
+        );
+      })()}
+
       <h2 className="h3" style={{ marginTop: 48 }}>Past weeks</h2>
       {feedbackDue > 0 && (
         <form action={sendFeedbackEmails} style={{ margin: '12px 0' }}>

@@ -35,7 +35,7 @@
   --f-serif: 'Instrument Serif', Georgia, serif;
   --f-sans: 'Instrument Sans', system-ui, sans-serif;
   --f-greek: 'GFS Didot', Georgia, serif;
-  --f-hand: 'Lina Hand', cursive; /* Lina's handwriting – one note per view, no digits */
+  --f-hand: 'Lina Hand', cursive; /* Lina's handwriting – one note per view */
 }
 
 * { box-sizing: border-box; }

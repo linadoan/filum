@@ -89,15 +89,16 @@ export async function dropTimes(week: string) {
  * (cancelled as soon as someone answers) and "no match this week" notes. After 19:00 they go out at once.
  * Safe to press twice – everything already scheduled is skipped.
  */
-export async function sendMatchEmails(): Promise<void> {
+export async function sendMatchEmails(formData?: FormData): Promise<void> {
   await assertAdmin();
   const db = supabaseAdmin();
   const week = await dropWeek();
   const { dropAt, reminderAt } = await dropTimes(week);
   const now = Date.now(), H72 = 72 * 3600e3 - 5 * 60e3;
-  if (new Date(dropAt).getTime() - now > H72) throw new Error('Too early: emails can be scheduled at most 3 days ahead (from Monday 19:00).');
-  const when = new Date(dropAt).getTime() > now ? dropAt : undefined;
-  const remindWhen = new Date(reminderAt).getTime() > now && new Date(reminderAt).getTime() - now < H72 ? reminderAt : null;
+  const sendNow = formData?.get('now') === 'on';
+  if (!sendNow && new Date(dropAt).getTime() - now > H72) throw new Error('Too early: emails can be scheduled at most 3 days ahead (from Monday 19:00).');
+  const when = !sendNow && new Date(dropAt).getTime() > now ? dropAt : undefined;
+  const remindWhen = !sendNow && new Date(reminderAt).getTime() > now && new Date(reminderAt).getTime() - now < H72 ? reminderAt : null;
 
   const { data: matches, error } = await db.from('matches').select('*').eq('week', week).is('emailed_at', null);
   if (error) throw new Error(error.message);
@@ -212,5 +213,17 @@ export async function sendFeedbackEmails(): Promise<void> {
 export async function markReportHandled(formData: FormData): Promise<void> {
   await assertAdmin();
   await supabaseAdmin().from('reports').update({ handled: true }).eq('id', String(formData.get('id')));
+  revalidatePath('/admin');
+}
+
+/** Remove this week's saved drop (e.g. after a test run), so the real first drop stays Batch N01. */
+export async function deleteDrop(formData: FormData): Promise<void> {
+  await assertAdmin();
+  if (formData.get('confirm') !== 'on') throw new Error('Tick the box to confirm.');
+  const week = await dropWeek();
+  const db = supabaseAdmin();
+  await db.from('drop_unmatched').delete().eq('week', week);
+  const { error } = await db.from('matches').delete().eq('week', week);
+  if (error) throw new Error(error.message);
   revalidatePath('/admin');
 }

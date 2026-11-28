@@ -2,7 +2,8 @@ import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { isTeam } from '@/lib/team';
-import { broadcastCount, computeMatches, dropTimes, markReportHandled, saveDrop, sendBroadcast, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
+import { setupChecks } from '@/lib/setup-check';
+import { broadcastCount, computeMatches, deleteDrop, dropTimes, markReportHandled, saveDrop, sendBroadcast, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300; // sending a drop can take a few minutes
@@ -59,6 +60,8 @@ export default async function Admin() {
     unmatchedOpen = count || 0;
   }
   const [audAll, audNoLong] = await Promise.all([broadcastCount('all'), broadcastCount('no_long')]);
+  const checks = await setupChecks().catch(() => []);
+  const failing = checks.filter((c) => !c.ok);
   const ans = (v: string | null) => (v === 'yes' ? '✓' : v === 'no' ? '✗' : '…');
 
   const count = (key: (r: Row) => string) => {
@@ -75,6 +78,19 @@ export default async function Admin() {
       <p className="eyebrow">Admin</p>
       <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px' }}>Waitlist</h1>
       {error && <p className="form-msg err">Could not load data: {error.message}</p>}
+      <details className="match-card" open={failing.length > 0} style={{ marginBottom: 32 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+          Setup check: {failing.length === 0 ? 'all good ✓' : `${failing.length} to fix`}
+        </summary>
+        <ul style={{ margin: '16px 0 0', paddingLeft: 20 }}>
+          {checks.map((c) => (
+            <li key={c.name} style={{ marginBottom: 6, color: c.ok ? 'var(--petrol)' : 'var(--red-light)' }}>
+              {c.ok ? '✓' : '✗'} {c.name}{!c.ok && c.fix ? <span style={{ color: 'var(--ink-soft)' }}> – run {c.fix}</span> : null}
+            </li>
+          ))}
+        </ul>
+        {failing.length > 0 && <p style={{ margin: '12px 0 0', fontSize: 14, color: 'var(--ink-soft)' }}>The SQL files are in the GitHub repo under supabase/migrations – open one, copy everything, run it in the Supabase SQL Editor. Running a file twice does no harm.</p>}
+      </details>
       <div className="stats">
         <div className="stat"><b>{total}</b>Sign-ups</div>
         <div className="stat"><b>{lastWeek}</b>Last 7 days</div>
@@ -122,6 +138,7 @@ export default async function Admin() {
                   <p style={{ margin: '0 0 12px', color: 'var(--ink-soft)', fontSize: 14 }}>
                     Matches + “no match” notes go out <b>{new Date(times.dropAt).getTime() > Date.now() ? fmt(times.dropAt) : 'right away'}</b>, reminder for non-answerers {fmt(times.reminderAt)} (cancelled when they answer). Best pressed between Tue 18:00 and Thu 19:00 (Mon 19:00–Tue 18:00 works, but without the Friday reminder).
                   </p>
+                  <label className="check" style={{ marginTop: 8 }}><input type="checkbox" name="now" /><span>Send right now instead (for testing – no Friday reminder)</span></label>
                   <button className="btn" type="submit">Schedule drop emails ({unsent * 2} matched · {unmatchedOpen} without match)</button>
                 </form>
               )}
@@ -163,6 +180,13 @@ export default async function Admin() {
             <thead><tr><th>Pair</th><th>Answers</th><th>Status</th></tr></thead>
             <tbody>{thisWeek.map((m) => <tr key={m.id}><td>{name(m.user_a)} × {name(m.user_b)}</td><td>{ans(m.a_response)} {ans(m.b_response)}</td><td>{m.status}</td></tr>)}</tbody>
           </table>
+          <details style={{ marginTop: 16 }}>
+            <summary className="btn-text">Delete this week’s drop (after a test)</summary>
+            <form action={deleteDrop} style={{ marginTop: 12 }}>
+              <label className="check"><input type="checkbox" name="confirm" /><span>Delete all {thisWeek.length} pairs of this week, their answers and feedback. Emails already sent can’t be taken back.</span></label>
+              <button className="btn btn-sm btn-outline" type="submit">Delete drop</button>
+            </form>
+          </details>
         </>
       )}
 

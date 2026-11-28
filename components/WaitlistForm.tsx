@@ -23,6 +23,15 @@ function useTypedPlaceholder(list: string[]) {
 
 export default function WaitlistForm() {
   const [state, setState] = useState<JoinState>({ status: 'idle' });
+  const [invited, setInvited] = useState('');
+  // Invite link (findfilum.com/?invite=CODE): prefill the code and bring the form into view.
+  useEffect(() => {
+    const code = (new URLSearchParams(window.location.search).get('invite') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    if (!code) return;
+    setInvited(code);
+    const t = setTimeout(() => document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth' }), 3200);
+    return () => clearTimeout(t);
+  }, []);
   const [pending, setPending] = useState(false);
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,7 +49,7 @@ export default function WaitlistForm() {
     }
   }
   const placeholder = useTypedPlaceholder(EXAMPLE_EMAILS);
-  const needInvite = state.status === 'needInvite';
+  const needInvite = state.status === 'needInvite' || !!invited;
 
   if (state.status === 'sent') {
     return (
@@ -62,7 +71,7 @@ export default function WaitlistForm() {
         {needInvite && (
           <>
             <label htmlFor="invite" className="sr-only">Invite code</label>
-            <input id="invite" name="invite" type="text" required className="input" placeholder="Invite code, e.g. 7KQ2PX" style={{ textTransform: 'uppercase' }} />
+            <input id="invite" name="invite" type="text" required={state.status === 'needInvite'} className="input" placeholder="Invite code, e.g. 7KQ2PX" defaultValue={invited} style={{ textTransform: 'uppercase' }} />
           </>
         )}
         <button className="btn" type="submit" disabled={pending}>
@@ -76,7 +85,9 @@ export default function WaitlistForm() {
       )}
       {needInvite && !state.message && (
         <p className="form-msg" role="status">
-          That’s not a student email we know. Got an invite code from a friend? Enter it above.
+          {invited && state.status !== 'needInvite'
+            ? <>A friend invited you – your code is already filled in. Just add your email.</>
+            : 'That’s not a student email we know. Got an invite code from a friend? Enter it above.'}
         </p>
       )}
       {!needInvite && (

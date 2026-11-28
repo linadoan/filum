@@ -4,11 +4,12 @@ import { redirect } from 'next/navigation';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { readToken, matchUrl } from '@/lib/match-token';
 import { DECLINE_REASONS } from '@/lib/decline';
-import { alertTeam, confirmedHtml, confirmedSubject, confirmedText, sendBatch } from '@/lib/match-email';
+import { addDays, berlinTime } from '@/lib/berlin';
+import { alertTeam, cancelEmail, confirmedHtml, confirmedSubject, confirmedText, sendBatch } from '@/lib/match-email';
 
 export async function deadline(week: string) {
-  // Saturday 20:00 Berlin after the Thursday drop (CET; good enough for the first season)
-  return new Date(`${week}T20:00:00+01:00`).getTime() + 2 * 864e5;
+  // Saturday 20:00 Munich time after the Thursday drop
+  return new Date(berlinTime(addDays(week, 2), '20:00')).getTime();
 }
 
 async function load(token: string) {
@@ -40,6 +41,8 @@ export async function respond(token: string, formData: FormData) {
   const theirs = m[`${other}_response`];
   const status = answer === 'no' || theirs === 'no' ? 'declined' : theirs === 'yes' ? 'confirmed' : 'proposed';
   const db = supabaseAdmin();
+  await cancelEmail(m[`${side}_reminder_id`]); // they answered – no Friday reminder
+  if (status === 'declined') await cancelEmail(m[`${other}_reminder_id`]); // match is over for both
   let { error } = await db.from('matches').update({ ...mine, status }).eq('id', m.id);
   if (error) { // newer columns missing (migrations 0009/0010 not run yet)
     ({ error } = await db.from('matches').update({ ...core, status }).eq('id', m.id));

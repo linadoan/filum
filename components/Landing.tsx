@@ -48,7 +48,7 @@ const TICKETS = [
 const TILT = [-2.2, 1.6, -1.1, 2.3];
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-export default function Landing({ member = null }: { member?: { name: string | null } | null }) {
+export default function Landing({ member = null, waiting = null }: { member?: { name: string | null } | null; waiting?: number | null }) {
   const cta = member ? { href: member.name ? '/account' : '/onboarding', label: member.name ? 'My profile' : 'Finish sign-up' } : null;
   const [introOn, setIntroOn] = useState(true);
   const [prog, setProg] = useState(0); // story progress 0..1
@@ -182,7 +182,7 @@ export default function Landing({ member = null }: { member?: { name: string | n
         <div className="blob hero-blob-1" aria-hidden="true" style={{ width: 900, height: 900, right: -220, top: -160, background: 'radial-gradient(circle at 40% 40%, #A3202E 0%, #6B0F1A 38%, rgba(107,15,26,0) 70%)', filter: 'blur(32px)', opacity: 0.9 }} />
         <div className="blob hero-blob-2" aria-hidden="true" style={{ width: 600, height: 600, left: -200, bottom: -220, background: 'radial-gradient(circle, #D9B8A0 0%, rgba(217,184,160,0) 70%)', filter: 'blur(24px)', animationDelay: '-6s' }} />
         <div className="wrap" style={{ position: 'relative', zIndex: 2, width: '100%', paddingTop: 48, paddingBottom: 96 }}>
-          <p className="eyebrow" style={{ marginBottom: 32 }}>From students for students</p>
+          <p className="eyebrow" style={{ marginBottom: 32 }}>{waiting ? <>{waiting} students waiting for Batch N01</> : 'From students for students'}</p>
           <h1 className="display" style={{ maxWidth: 1000 }}>
             {HERO.map((t, i) => (
               <span key={i}>
@@ -323,7 +323,7 @@ export default function Landing({ member = null }: { member?: { name: string | n
         ) : (
           <>
             <p className="lead" style={{ margin: '24px auto 0', maxWidth: 480 }}>
-              Sign up and be part of the first drop. <span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
+              {waiting ? <><b>{waiting} students</b> are already in. </> : 'Sign up and be part of the first drop. '}<span style={{ color: 'var(--petrol)', fontWeight: 600 }}>It’s free.</span>
             </p>
             <WaitlistForm />
             <p className="form-msg" style={{ marginTop: 8 }}>Already joined? Enter your email again to sign in.</p>

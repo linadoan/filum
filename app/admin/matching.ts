@@ -2,7 +2,8 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
-import { feedbackHtml, feedbackSubject, feedbackText, matchHtml, matchSubject, matchText, sendBatch, type MatchMail } from '@/lib/match-email';
+import { broadcastHtml, broadcastText, feedbackHtml, feedbackSubject, feedbackText, matchHtml, matchSubject, matchText, noMatchHtml, noMatchSubject, noMatchText, reminderHtml, reminderSubject, reminderText, sendBatch, sendOne, type MatchMail } from '@/lib/match-email';
+import { addDays, berlinTime } from '@/lib/berlin';
 import { matchUrl } from '@/lib/match-token';
 import { isTeam } from '@/lib/team';
 import { batchMap } from '@/lib/batch';
@@ -52,6 +53,10 @@ export async function saveDrop(): Promise<void> {
     const { error } = await supabaseAdmin().from('matches').insert(rows);
     if (error) throw new Error(error.message);
   }
+  if (result.unmatched.length) {
+    const { error } = await supabaseAdmin().from('drop_unmatched').upsert(result.unmatched.map((user_id) => ({ week, user_id })));
+    if (error) console.error('[saveDrop] unmatched (migration 0011?)', error.message);
+  }
   revalidatePath('/admin');
 }
 
@@ -74,22 +79,90 @@ function mailsFor(m: M, people: Map<string, P>, batch: number) {
   return [one(a, b), one(b, a)];
 }
 
-/** Send this week's saved, not yet emailed matches. Safe to press twice. */
+/** When this week's mails go out: Thursday 19:00, Friday-18:00 reminder. */
+export async function dropTimes(week: string) {
+  return { dropAt: berlinTime(week, '19:00'), reminderAt: berlinTime(addDays(week, 1), '18:00') };
+}
+
+/**
+ * Schedules this week's mails in Resend: matches at Thursday 19:00, a reminder Friday 18:00
+ * (cancelled as soon as someone answers) and "no match this week" notes. After 19:00 they go out at once.
+ * Safe to press twice – everything already scheduled is skipped.
+ */
 export async function sendMatchEmails(): Promise<void> {
   await assertAdmin();
   const db = supabaseAdmin();
   const week = await dropWeek();
-  const { data: matches, error } = await db.from('matches').select('id, user_a, user_b, score, reasons, starter, week').eq('week', week).is('emailed_at', null);
+  const { dropAt, reminderAt } = await dropTimes(week);
+  const now = Date.now(), H72 = 72 * 3600e3 - 5 * 60e3;
+  if (new Date(dropAt).getTime() - now > H72) throw new Error('Too early: emails can be scheduled at most 3 days ahead (from Monday 19:00).');
+  const when = new Date(dropAt).getTime() > now ? dropAt : undefined;
+  const remindWhen = new Date(reminderAt).getTime() > now && new Date(reminderAt).getTime() - now < H72 ? reminderAt : null;
+
+  const { data: matches, error } = await db.from('matches').select('*').eq('week', week).is('emailed_at', null);
   if (error) throw new Error(error.message);
-  if (!matches?.length) return;
-  const ids = [...new Set(matches.flatMap((m) => [m.user_a, m.user_b]))];
+  const { data: unmatchedRows } = await db.from('drop_unmatched').select('user_id').eq('week', week).is('emailed_at', null);
+  const ids = [...new Set([...(matches || []).flatMap((m) => [m.user_a, m.user_b]), ...(unmatchedRows || []).map((r) => r.user_id)])];
+  if (!ids.length) return;
   const { data: profiles } = await db.from('profiles').select('id, email, first_name, age, university, verified_via').in('id', ids);
   const people = new Map((profiles || []).map((p) => [p.id, p as P]));
   const batch = (await batchMap()).get(week) || 1;
-  for (const m of matches as M[]) {
-    await sendBatch(mailsFor(m, people, batch));
-    await db.from('matches').update({ emailed_at: new Date().toISOString() }).eq('id', m.id);
+
+  for (const m of (matches || []) as (M & Record<string, unknown>)[]) {
+    for (const mail of mailsFor(m, people, batch)) await sendOne(mail, when);
+    const update: Record<string, string | null> = { emailed_at: new Date().toISOString() };
+    if (remindWhen) {
+      for (const side of ['a', 'b'] as const) {
+        const to = people.get(side === 'a' ? m.user_a : m.user_b), other = people.get(side === 'a' ? m.user_b : m.user_a);
+        if (!to || !other || m[`${side}_reminder_id`]) continue;
+        const d = { toName: to.first_name, partnerName: other.first_name, link: matchUrl(m.id, side) };
+        update[`${side}_reminder_id`] = await sendOne({ to: to.email, subject: reminderSubject(d), html: reminderHtml(d), text: reminderText(d) }, remindWhen);
+      }
+    }
+    let { error: e } = await db.from('matches').update(update).eq('id', m.id);
+    if (e) ({ error: e } = await db.from('matches').update({ emailed_at: update.emailed_at }).eq('id', m.id));
   }
+  for (const r of unmatchedRows || []) {
+    const to = people.get(r.user_id);
+    if (to) await sendOne({ to: to.email, subject: noMatchSubject(), html: noMatchHtml({ toName: to.first_name, batch }), text: noMatchText({ toName: to.first_name, batch }) }, when);
+    await db.from('drop_unmatched').update({ emailed_at: new Date().toISOString() }).eq('week', week).eq('user_id', r.user_id);
+  }
+  revalidatePath('/admin');
+}
+
+/** Audience for a broadcast: all members (minus team) or only those without the long questionnaire. */
+async function audience(kind: string) {
+  const { data } = await supabaseAdmin().from('profiles').select('email, first_name, long_answers');
+  return (data || []).filter((p) => !isTeam(p.email) && (kind !== 'no_long' || !p.long_answers || Object.keys(p.long_answers).length === 0));
+}
+
+export async function broadcastCount(kind: string) {
+  await assertAdmin();
+  return (await audience(kind)).length;
+}
+
+/** Rundmail. intent=test → only to the signed-in admin. */
+export async function sendBroadcast(formData: FormData): Promise<void> {
+  await assertAdmin();
+  const subject = String(formData.get('subject') || '').trim().slice(0, 120);
+  const body = String(formData.get('body') || '').trim().slice(0, 5000);
+  const kind = String(formData.get('audience') || 'all');
+  const ctaOn = formData.get('cta') === 'on';
+  if (!subject || !body) throw new Error('Subject and text are required');
+  const cta = ctaOn ? { label: kind === 'no_long' ? 'Answer the questions' : 'Open my profile', href: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'}/${kind === 'no_long' ? 'onboarding/more' : 'account'}` } : undefined;
+  const mk = (to: string, name: string) => {
+    const d = { toName: name, subject, body, cta };
+    return { to, subject, html: broadcastHtml(d), text: broadcastText(d) };
+  };
+  if (formData.get('intent') === 'test') {
+    const { data: { user } } = await (await supabaseServer()).auth.getUser();
+    const { data: me } = await supabaseAdmin().from('profiles').select('first_name').eq('id', user!.id).maybeSingle();
+    await sendBatch([mk(user!.email!, me?.first_name || 'there')]);
+    return;
+  }
+  if (formData.get('confirm') !== 'on') throw new Error('Tick “I checked the test” before sending to everyone.');
+  const people = await audience(kind);
+  await sendBatch(people.map((p) => mk(p.email, p.first_name)));
   revalidatePath('/admin');
 }
 

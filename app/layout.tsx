@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
     siteName: 'Filum',
     type: 'website',
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -26,7 +28,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=GFS+Didot&display=swap"
         />
       </head>
-      <body>{children}</body>
+      <body>{children}<Analytics />
+      </body>
     </html>
   );
 }

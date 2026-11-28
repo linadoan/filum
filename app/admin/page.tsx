@@ -2,9 +2,10 @@ import { notFound, redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { isTeam } from '@/lib/team';
-import { computeMatches, markReportHandled, saveDrop, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
+import { broadcastCount, computeMatches, dropTimes, markReportHandled, saveDrop, sendBroadcast, sendFeedbackEmails, sendMatchEmails, sendTestEmail } from './matching';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300; // sending a drop can take a few minutes
 
 type Row = { email: string; gender: string; university: string | null; verified_via: string; long_answers: unknown; created_at: string; source?: string | null; heard_from?: string | null; paused?: boolean };
 
@@ -50,6 +51,14 @@ export default async function Admin() {
   const { data: reportRows } = await supabaseAdmin().from('reports').select('*').order('created_at', { ascending: false });
   const reports = (reportRows || []) as { id: string; match_id: string; reporter: string; reported: string; message: string; handled: boolean; created_at: string }[];
   const name = (id: string) => (matching?.names[id] || id.slice(0, 8));
+  const times = matching ? await dropTimes(matching.week) : null;
+  const fmt = (iso: string) => new Date(iso).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+  let unmatchedOpen = 0;
+  if (matching?.alreadySaved) {
+    const { count } = await supabaseAdmin().from('drop_unmatched').select('user_id', { count: 'exact', head: true }).eq('week', matching.week).is('emailed_at', null);
+    unmatchedOpen = count || 0;
+  }
+  const [audAll, audNoLong] = await Promise.all([broadcastCount('all'), broadcastCount('no_long')]);
   const ans = (v: string | null) => (v === 'yes' ? '✓' : v === 'no' ? '✗' : '…');
 
   const count = (key: (r: Row) => string) => {
@@ -108,9 +117,12 @@ export default async function Admin() {
           {matching.alreadySaved > 0 ? (
             <>
               <p className="form-msg">Saved: {matching.alreadySaved} pairs for this week · {matching.alreadySaved - unsent} emailed. The preview below shows what a re-run would give.</p>
-              {unsent > 0 && (
+              {(unsent > 0 || unmatchedOpen > 0) && times && (
                 <form action={sendMatchEmails}>
-                  <button className="btn" type="submit">Send match emails ({unsent * 2} people)</button>
+                  <p style={{ margin: '0 0 12px', color: 'var(--ink-soft)', fontSize: 14 }}>
+                    Matches + “no match” notes go out <b>{new Date(times.dropAt).getTime() > Date.now() ? fmt(times.dropAt) : 'right away'}</b>, reminder for non-answerers {fmt(times.reminderAt)} (cancelled when they answer). Best pressed between Tue 18:00 and Thu 19:00 (Mon 19:00–Tue 18:00 works, but without the Friday reminder).
+                  </p>
+                  <button className="btn" type="submit">Schedule drop emails ({unsent * 2} matched · {unmatchedOpen} without match)</button>
                 </form>
               )}
             </>
@@ -206,6 +218,26 @@ export default async function Admin() {
           )}
         </div>
       ))}
+
+      <h2 className="h3" style={{ marginTop: 48 }}>Email to members</h2>
+      <p style={{ color: 'var(--ink-soft)', margin: '0 0 16px' }}>Goes out right away. Send a test to yourself first.</p>
+      <form action={sendBroadcast} style={{ maxWidth: 640 }}>
+        <label className="field"><span>Subject</span><input type="text" name="subject" required maxLength={120} placeholder="The Valentine’s Drop is on" /></label>
+        <label className="field"><span>Text (empty line = new paragraph; “Hi Name,” is added)</span><textarea name="body" required rows={8} /></label>
+        <fieldset className="field">
+          <legend>To</legend>
+          <div className="choices">
+            <label className="choice"><input type="radio" name="audience" value="all" defaultChecked /> All members ({audAll})</label>
+            <label className="choice"><input type="radio" name="audience" value="no_long" /> Without long questionnaire ({audNoLong})</label>
+          </div>
+        </fieldset>
+        <label className="check"><input type="checkbox" name="cta" defaultChecked /><span>Add a button (to the profile, or to the questionnaire for the second group)</span></label>
+        <label className="check"><input type="checkbox" name="confirm" /><span>I checked the test – send it to everyone selected.</span></label>
+        <div className="mp-actions">
+          <button className="btn btn-outline" type="submit" name="intent" value="test">Send test to me</button>
+          <button className="btn" type="submit" name="intent" value="send">Send to everyone selected</button>
+        </div>
+      </form>
     </AppShell>
   );
 }

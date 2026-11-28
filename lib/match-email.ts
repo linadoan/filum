@@ -117,6 +117,83 @@ export function feedbackHtml(m: FeedbackMail) {
   );
 }
 
+// ---------- 4. Reminder (Friday, cancelled if they answer) ----------
+export type ReminderMail = { toName: string; partnerName: string; link: string };
+export const reminderSubject = (m: ReminderMail) => `${m.partnerName} is still waiting for your answer`;
+export const reminderText = (m: ReminderMail) =>
+  [`Hi ${m.toName},`, '', `Your match with ${m.partnerName} closes tomorrow, Saturday, at 8 pm.`, '', `Yes, I’m in: ${m.link}?answer=yes`, `Not this time: ${m.link}?answer=no`].join('\n');
+export function reminderHtml(m: ReminderMail) {
+  return layout(
+    `${eyebrow('ONE DAY LEFT')}
+    <h1 style="margin:24px 0 16px;${F.head}font-weight:400;font-size:30px;line-height:36px;color:#1A1414;">${esc(m.partnerName)} is <span style="${F.serif}color:#6B0F1A;">still waiting.</span></h1>
+    ${p('Your match closes tomorrow, Saturday, at 8 pm. Yes or no – both are fine, just let us know.')}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td style="border-radius:999px;background-color:#6B0F1A;"><a href="${m.link}?answer=yes" style="display:inline-block;padding:16px 28px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Yes, I’m in</a></td>
+      <td style="width:12px"></td>
+      <td style="border-radius:999px;border:2px solid #6B0F1A;"><a href="${m.link}?answer=no" style="display:inline-block;padding:14px 24px;${F.body}font-weight:600;font-size:16px;line-height:24px;color:#6B0F1A;text-decoration:none;border-radius:999px;">Not this time</a></td>
+    </tr></table>`,
+    SAFETY,
+  );
+}
+
+// ---------- 5. No match this week ----------
+export type NoMatchMail = { toName: string; batch: number };
+export const noMatchSubject = () => 'No match this week – you’re first in line next time';
+export const noMatchText = (m: NoMatchMail) =>
+  [`Hi ${m.toName},`, '', 'This Thursday we couldn’t find a match we’d really stand behind for you – and we’d rather skip a week than send you on a so-so date.', '', 'You’re first in line for the next drop. Filling in more of your answers helps: https://findfilum.com/account'].join('\n');
+export function noMatchHtml(m: NoMatchMail) {
+  return layout(
+    `${eyebrow(`BATCH N${String(m.batch).padStart(2, '0')}`)}
+    <h1 style="margin:24px 0 16px;${F.head}font-weight:400;font-size:30px;line-height:36px;color:#1A1414;">No match <span style="${F.serif}color:#6B0F1A;">this week.</span></h1>
+    ${p('We couldn’t find a match we’d really stand behind for you this time – and we’d rather skip a week than send you on a so-so date.')}
+    ${p('<b>You’re first in line for next Thursday.</b> The more of your answers you fill in, the better your next match.')}
+    ${button('https://findfilum.com/account', 'Check my answers')}`,
+    'Invite friends to Filum – more people, better matches for everyone.',
+  );
+}
+
+// ---------- 6. Broadcast to members ----------
+export type BroadcastMail = { toName: string; subject: string; body: string; cta?: { label: string; href: string } };
+export const broadcastText = (m: BroadcastMail) => [`Hi ${m.toName},`, '', m.body, m.cta ? `\n${m.cta.label}: ${m.cta.href}` : ''].join('\n');
+export function broadcastHtml(m: BroadcastMail) {
+  const paras = m.body.split(/\n{2,}/).map((x) => p(esc(x).replace(/\n/g, '<br>'))).join('');
+  return layout(
+    `${eyebrow('NEWS FROM FILUM')}
+    <h1 style="margin:24px 0 16px;${F.head}font-weight:400;font-size:28px;line-height:36px;color:#1A1414;">${esc(m.subject)}</h1>
+    ${p(`Hi ${esc(m.toName)},`)}${paras}
+    ${m.cta ? button(m.cta.href, esc(m.cta.label)) : ''}`,
+    'You get this because you signed up for Filum. You can delete your account any time on your profile.',
+  );
+}
+
+type Mail = { to: string; subject: string; html: string; text: string };
+const FROM = { from: 'Filum <hello@findfilum.com>', reply_to: 'hello@findfilum.com' };
+
+/** One email, optionally scheduled (ISO, up to 72 h ahead). Retries on rate limit. Returns the Resend id. */
+export async function sendOne(mail: Mail, scheduledAt?: string): Promise<string | null> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error('RESEND_API_KEY is not set');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...FROM, ...mail, ...(scheduledAt ? { scheduled_at: scheduledAt } : {}) }),
+    });
+    if (res.status === 429) { await new Promise((r) => setTimeout(r, 1000 * (attempt + 1))); continue; }
+    if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+    await new Promise((r) => setTimeout(r, 450)); // stay under the default 2–5 requests/second
+    return ((await res.json()) as { id?: string }).id || null;
+  }
+  throw new Error('Resend rate limit – press the button again in a minute');
+}
+
+/** Cancel a scheduled email (e.g. the reminder once someone answered). */
+export async function cancelEmail(id: string | null | undefined) {
+  const key = process.env.RESEND_API_KEY;
+  if (!id || !key) return;
+  await fetch(`https://api.resend.com/emails/${id}/cancel`, { method: 'POST', headers: { Authorization: `Bearer ${key}` } }).catch(() => {});
+}
+
 /** Send up to 100 mails per call via Resend's batch API. */
 export async function sendBatch(mails: { to: string; subject: string; html: string; text: string }[]) {
   const key = process.env.RESEND_API_KEY;
@@ -125,7 +202,7 @@ export async function sendBatch(mails: { to: string; subject: string; html: stri
     const res = await fetch('https://api.resend.com/emails/batch', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(mails.slice(i, i + 100).map((m) => ({ from: 'Filum <hello@findfilum.com>', reply_to: 'hello@findfilum.com', ...m }))),
+      body: JSON.stringify(mails.slice(i, i + 100).map((m) => ({ ...FROM, ...m }))),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
   }

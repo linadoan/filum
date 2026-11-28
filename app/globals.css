@@ -331,3 +331,9 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
   .mp-ticket.torn { margin-right: 0; }
   .mp-ticket.torn .ticket-main { border-right: 2px solid var(--red); border-bottom: 2px dashed rgba(107, 15, 26, .55); border-radius: 12px 12px 2px 2px; }
 }
+/* Invites */
+.codes:has(.invite) { flex-direction: column; gap: 12px; }
+.invite { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.invite .code { font-size: 20px; padding: 12px 20px; }
+.invite.used .code { opacity: .4; text-decoration: line-through; }
+.invite-state { font-size: 14px; color: var(--ink-soft); }

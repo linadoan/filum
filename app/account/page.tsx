@@ -6,6 +6,7 @@ import { LONG_QUESTIONS } from '@/lib/questions';
 import { matchToken } from '@/lib/match-token';
 import { batchLabel, batchMap } from '@/lib/batch';
 import { FilumMark } from '@/components/FilumMark';
+import InviteShare from '@/components/InviteShare';
 
 export const dynamic = 'force-dynamic';
 
@@ -119,10 +120,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
         <section className="acc-section">
           <h2 className="h3" style={{ margin: 0 }}>My two invites</h2>
-          <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)' }}>For friends without a student email. Each code works once.</p>
+          <p style={{ margin: '8px 0 0', color: 'var(--ink-soft)' }}>For friends without a student email. Send the link – the code is filled in for them. Each works once.</p>
           <div className="codes">
             {(invites || []).map((i: { code: string; redeemed_by: string | null }) => (
-              <span key={i.code} className={`code ${i.redeemed_by ? 'used' : ''}`}>{i.code}</span>
+              <InviteShare key={i.code} code={i.code} used={!!i.redeemed_by} site={process.env.NEXT_PUBLIC_SITE_URL || 'https://findfilum.com'} />
             ))}
           </div>
         </section>

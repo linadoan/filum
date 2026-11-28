@@ -23,6 +23,11 @@ Next.js (App Router) · Supabase (auth + database) · Resend (emails) · Vercel 
    (`SUPABASE_SECRET_KEY` from Supabase → Project Settings → API Keys → Secret key), then add the domains
    `findfilum.com` (and redirect `findfilum.de` + `www`) under Settings → Domains.
 
+5. **Email templates** – Supabase → Authentication → Emails → Templates: paste
+   `supabase/templates/confirm-signup.html` into **Confirm signup** (subject: `Confirm your spot on Filum`) and
+   `supabase/templates/magic-link.html` into **Magic Link** (subject: `Your link to Filum`).
+   The links point to `/auth/confirm`, which works in any browser.
+
 ## Local development
 
 ```bash

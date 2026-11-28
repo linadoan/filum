@@ -3,6 +3,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 // Keeps the Supabase session fresh on app routes.
 export async function proxy(request: NextRequest) {
+  // Fallback: if Supabase sent the visitor to the homepage with a login code, finish the login.
+  if (request.nextUrl.pathname === '/') {
+    const code = request.nextUrl.searchParams.get('code');
+    if (!code) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = '/auth/callback';
+    url.search = `?code=${encodeURIComponent(code)}&next=/onboarding`;
+    return NextResponse.redirect(url);
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,5 +34,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/onboarding/:path*', '/admin/:path*', '/auth/:path*'],
+  matcher: ['/', '/onboarding/:path*', '/admin/:path*', '/auth/:path*'],
 };

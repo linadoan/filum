@@ -28,7 +28,7 @@
             <table role="presentation" cellpadding="0" cellspacing="0" border="0">
               <tr>
                 <td style="border-radius:999px;background-color:#6B0F1A;">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:16px 32px;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Confirm & join</a>
+                  <a href="https://findfilum.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/onboarding" style="display:inline-block;padding:16px 32px;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-weight:600;font-size:16px;line-height:24px;color:#EFE6D8;text-decoration:none;border-radius:999px;">Confirm & join</a>
                 </td>
               </tr>
             </table>
@@ -45,7 +45,7 @@
           <td align="center" style="padding:24px 16px 0;font-family:'Instrument Sans',Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#7a6560;">
             Didn’t sign up for Filum? Just ignore this email.<br>
             If the button doesn’t work, copy this link into your browser:<br>
-            <a href="{{ .ConfirmationURL }}" style="color:#0F6B60;word-break:break-all;">{{ .ConfirmationURL }}</a><br><br>
+            <a href="https://findfilum.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/onboarding" style="color:#0F6B60;word-break:break-all;">https://findfilum.com/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email&amp;next=/onboarding</a><br><br>
             Filum · From students for students · <a href="https://findfilum.com" style="color:#0F6B60;">findfilum.com</a>
           </td>
         </tr>

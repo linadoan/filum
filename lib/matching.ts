@@ -18,6 +18,7 @@ export type MatchProfile = {
   interested_in: string[];
   looking_for: 'relationship' | 'open' | 'casual' | string;
   long_answers: Answers | null;
+  languages?: string[] | null; // 'en' | 'de'; null = not answered
 };
 
 export type Pair = { a: string; b: string; score: number; reasons: string[]; starter: string };
@@ -69,9 +70,17 @@ function hitsDealbreaker(x: MatchProfile, y: MatchProfile) {
   return false;
 }
 
+/** At least one shared language. Someone who hasn't answered yet is treated as open to both. */
+function shareLanguage(x: MatchProfile, y: MatchProfile) {
+  const a = x.languages || [], b = y.languages || [];
+  if (!a.length || !b.length) return true;
+  return a.some((l) => b.includes(l));
+}
+
 export function compatible(x: MatchProfile, y: MatchProfile) {
   return (
     x.id !== y.id &&
+    shareLanguage(x, y) &&
     wantsToDate(x, y) && wantsToDate(y, x) &&
     inAgeRange(x, y) && inAgeRange(y, x) &&
     goalsCompatible(x, y) &&
@@ -179,6 +188,8 @@ export function explain(x: MatchProfile, y: MatchProfile): { reasons: string[]; 
   const wa = arr(A.weekend), wb = arr(B.weekend);
   if (wa[0] && wa[0] === wb[0]) reasons.push(`Your ideal weekend looks the same: ${wa[0].toLowerCase()}.`);
   if (str(A.energy) && str(A.energy) === str(B.energy) && str(A.energy) !== 'Somewhere in between') reasons.push(`Two ${str(A.energy)!.toLowerCase()}s – you’ll get each other’s social battery.`);
+  const la = x.languages || [], lb = y.languages || [];
+  if (la.length === 1 && lb.length === 1 && la[0] === lb[0]) reasons.push(`You both prefer to date in ${la[0] === 'de' ? 'German' : 'English'}.`);
   if (!reasons.length) reasons.push(x.looking_for === y.looking_for ? 'You’re looking for the same thing right now.' : 'You both said you’re open to seeing where it goes.');
 
   const fa = arr(A.first_date), fb = arr(B.first_date);

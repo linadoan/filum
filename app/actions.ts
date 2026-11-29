@@ -11,6 +11,8 @@ export type ProfileState = { error?: string };
 
 const GENDERS = ['woman', 'man', 'non-binary'];
 const LOOKING = ['relationship', 'open', 'casual'];
+const LANGS = ['en', 'de'];
+const langsFrom = (fd: FormData) => [...new Set(fd.getAll('languages').map(String).filter((l) => LANGS.includes(l)))];
 
 /** Short questionnaire (required). Creates the profile and the member's invite codes. */
 export async function saveProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
@@ -23,6 +25,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   const gender = String(formData.get('gender') || '');
   const interestedIn = formData.getAll('interested_in').map(String).filter((g) => GENDERS.includes(g));
   const lookingFor = String(formData.get('looking_for') || '');
+  const languages = langsFrom(formData);
   const consent = formData.get('consent') === 'on';
 
   if (!firstName || firstName.length > 60) return { error: 'Please enter your first name.' };
@@ -30,6 +33,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   if (!GENDERS.includes(gender)) return { error: 'Please choose your gender.' };
   if (interestedIn.length === 0) return { error: 'Please choose who you want to date.' };
   if (!LOOKING.includes(lookingFor)) return { error: 'Please tell us what you are looking for.' };
+  if (languages.length === 0) return { error: 'Please choose at least one language you’re comfortable dating in.' };
   if (!consent) return { error: 'We need your consent to use these answers for matching.' };
 
   const institution = studentInstitution(user.email);
@@ -42,7 +46,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   }
 
   const heard = String(formData.get('heard_from') || '');
-  const extra = { source: cleanSource(user.user_metadata?.source), heard_from: HEARD_FROM.includes(heard) ? heard : null };
+  const extra = { source: cleanSource(user.user_metadata?.source), heard_from: HEARD_FROM.includes(heard) ? heard : null, languages };
   const base = {
     id: user.id,
     email: user.email,
@@ -56,7 +60,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     sensitive_consent_at: new Date().toISOString(),
   };
   let { error } = await supabase.from('profiles').insert({ ...base, ...extra });
-  // Tracking columns missing (migration 0006 not run yet): save without them rather than block sign-up.
+  // Tracking/language columns missing (migration 0006/0012 not run yet): save without them rather than block sign-up.
   if (error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await supabase.from('profiles').insert(base));
   if (error && error.code !== '23505') {
     console.error('[saveProfile] insert', error.code, error.message, error.details);
@@ -114,15 +118,17 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
   const gender = String(formData.get('gender') || '');
   const interestedIn = formData.getAll('interested_in').map(String).filter((g) => GENDERS.includes(g));
   const lookingFor = String(formData.get('looking_for') || '');
+  const languages = langsFrom(formData);
   if (!firstName || firstName.length > 60) return { error: 'Please enter your first name.' };
   if (!Number.isInteger(age) || age < 18 || age > 35) return { error: 'Filum is for people aged 18 to 35.' };
   if (!GENDERS.includes(gender)) return { error: 'Please choose your gender.' };
   if (interestedIn.length === 0) return { error: 'Please choose who you want to date.' };
   if (!LOOKING.includes(lookingFor)) return { error: 'Please tell us what you are looking for.' };
-  const { error } = await supabase
-    .from('profiles')
-    .update({ first_name: firstName, age, gender, interested_in: interestedIn, looking_for: lookingFor, updated_at: new Date().toISOString() })
-    .eq('id', user.id);
+  if (languages.length === 0) return { error: 'Please choose at least one language you’re comfortable dating in.' };
+  const fields = { first_name: firstName, age, gender, interested_in: interestedIn, looking_for: lookingFor, updated_at: new Date().toISOString() };
+  let { error } = await supabase.from('profiles').update({ ...fields, languages }).eq('id', user.id);
+  // Language column missing (migration 0012 not run yet): save the rest.
+  if (error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await supabase.from('profiles').update(fields).eq('id', user.id));
   if (error) {
     console.error('[updateProfile]', error.code, error.message);
     return { error: `Saving failed (${error.code || 'unknown'}). Please try again.` };

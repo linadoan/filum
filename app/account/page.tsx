@@ -57,6 +57,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const firstBatch = matches.length ? batches.get(matches[matches.length - 1].week) : undefined;
 
   const answers = (profile.long_answers || {}) as Record<string, unknown>;
+  const langs: string[] = Array.isArray(profile.languages) ? profile.languages : [];
   const answered = LONG_QUESTIONS.filter((q) => show(q.type, answers[q.key])).length;
 
   return (
@@ -67,6 +68,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <p className="lead" style={{ marginTop: 16 }}>
           {profile.paused ? 'Matching is paused – you won’t get a match until you resume.' : <>Next drop: <b>{nextDrop()}, 7 pm</b>.</>}
         </p>
+        {!langs.length && (
+          <p className="form-msg" style={{ textAlign: 'left', margin: '16px 0 0' }}>
+            New question: which languages are you comfortable dating in? <a href="/account/edit">Answer it</a> so we can match you right.
+          </p>
+        )}
         {long === 'done' && <p className="form-msg ok" style={{ textAlign: 'left', margin: '16px 0 0' }}>Thanks – your answers are saved.</p>}
         {saved && <p className="form-msg ok" style={{ textAlign: 'left', margin: '16px 0 0' }}>Saved.</p>}
         {err === 'delete' && <p className="form-msg err" style={{ textAlign: 'left', margin: '16px 0 0' }}>Deleting failed. Please email hello@findfilum.com.</p>}
@@ -99,6 +105,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <dt>I am</dt><dd>{GENDER[profile.gender]}</dd>
             <dt>I want to date</dt><dd>{(profile.interested_in as string[]).map((g) => DATE[g]).join(', ')}</dd>
             <dt>Looking for</dt><dd>{LOOKING[profile.looking_for]}</dd>
+            <dt>Dating in</dt><dd className={langs.length ? '' : 'empty'}>{langs.length ? langs.map((l) => (l === 'de' ? 'German' : 'English')).join(' & ') : '–'}</dd>
           </dl>
         </section>
 

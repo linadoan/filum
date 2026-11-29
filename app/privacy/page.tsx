@@ -18,7 +18,7 @@ export default function Privacy() {
         <h2>2. What we collect</h2>
         <ul>
           <li><b>Sign-up:</b> email address; your university (derived from your email domain) or the invite code you used.</li>
-          <li><b>Profile:</b> first name, age, gender, who you want to date, what you are looking for.</li>
+          <li><b>Profile:</b> first name, age, gender, who you want to date, what you are looking for, the languages you are comfortable dating in.</li>
           <li><b>Optional questionnaire:</b> your answers (values, interests, habits, preferences, dealbreakers, a short note).</li>
           <li><b>Matching:</b> who you were matched with, the match score and reasons, your yes/no, optional reasons for a no, the contact
             you choose to share (e.g. Instagram handle or phone number), your feedback after a date and any report you send us.</li>

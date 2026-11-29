@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { saveProfile, updateProfile, type ProfileState } from '@/app/actions';
 import { HEARD_FROM } from '@/lib/sources';
 
-export type Basics = { first_name: string; age: number; gender: string; interested_in: string[]; looking_for: string };
+export type Basics = { first_name: string; age: number; gender: string; interested_in: string[]; looking_for: string; languages?: string[] | null };
 
 /** Short questionnaire. Without `initial` it creates the profile; with `initial` it edits it. */
 export default function ProfileForm({ initial }: { initial?: Basics }) {
@@ -41,6 +41,14 @@ export default function ProfileForm({ initial }: { initial?: Basics }) {
         <div className="choices">
           {[['relationship', 'a relationship'], ['open', 'open to anything'], ['casual', 'something casual']].map(([v, l]) => (
             <label key={v} className="choice"><input type="radio" name="looking_for" value={v} required defaultChecked={initial?.looking_for === v} /> {l}</label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="field">
+        <legend>I’m comfortable dating in</legend>
+        <div className="choices">
+          {[['en', 'English'], ['de', 'German']].map(([v, l]) => (
+            <label key={v} className="choice"><input type="checkbox" name="languages" value={v} defaultChecked={initial?.languages?.includes(v)} /> {l}</label>
           ))}
         </div>
       </fieldset>

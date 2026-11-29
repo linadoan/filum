@@ -21,6 +21,7 @@ export async function setupChecks(): Promise<Check[]> {
     probe('Time of answer (0010)', 'matches', 'a_responded_at, b_responded_at', '0010_responded_at.sql'),
     probe('Reminders + no-match notes (0011)', 'drop_unmatched', 'week, user_id, emailed_at', '0011_drop_mails.sql'),
     probe('Reminder ids (0011)', 'matches', 'a_reminder_id, b_reminder_id', '0011_drop_mails.sql'),
+    probe('Languages (0012)', 'profiles', 'languages', '0012_languages.sql'),
   ]);
   checks.push(
     { name: 'RESEND_API_KEY set in Vercel', ok: !!process.env.RESEND_API_KEY, fix: 'Vercel → Settings → Environment Variables, then redeploy' },

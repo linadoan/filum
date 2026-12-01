@@ -93,7 +93,7 @@ export function confirmedHtml(m: ConfirmedMail) {
     ${m.partnerContact
       ? p(`Reach ${esc(m.partnerName)} here: <b>${esc(m.partnerContact)}</b>`)
       : p(`${esc(m.partnerName)} didn’t leave a contact, but yours has been shared – expect a message soon.`)}
-    ${m.dateIdea ? p(`You both picked <b>${esc(m.dateIdea.toLowerCase())}</b> as the ideal first date. Just saying.`) : ''}
+    ${m.dateIdea ? p(`You’re both into <b>${esc(m.dateIdea.toLowerCase())}</b> – maybe that’s your first date. Just saying.`) : ''}
     ${p('Find a time that works for you both – this week or next. You’ll skip next Thursday’s drop so there’s room for this date.')}
     ${p('Meet somewhere public, tell a friend where you’ll be, and have fun.')}
     ${button(m.link, 'Open my match')}`,

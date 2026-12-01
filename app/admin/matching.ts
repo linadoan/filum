@@ -1,4 +1,5 @@
 'use server';
+import { hasEssentials } from '@/lib/questions';
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
@@ -134,7 +135,7 @@ export async function sendMatchEmails(formData?: FormData): Promise<void> {
 /** Audience for a broadcast: all members (minus team) or only those without the long questionnaire. */
 async function audience(kind: string) {
   const { data } = await supabaseAdmin().from('profiles').select('email, first_name, long_answers');
-  return (data || []).filter((p) => !isTeam(p.email) && (kind !== 'no_long' || !p.long_answers || Object.keys(p.long_answers).length === 0));
+  return (data || []).filter((p) => !isTeam(p.email) && (kind !== 'no_long' || !hasEssentials(p.long_answers)));
 }
 
 export async function broadcastCount(kind: string) {

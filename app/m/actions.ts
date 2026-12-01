@@ -56,8 +56,8 @@ export async function respond(token: string, formData: FormData) {
       const { data: people } = await db.from('profiles').select('id, email, first_name, long_answers').in('id', [m.user_a, m.user_b]);
       const A = people?.find((p) => p.id === m.user_a), B = people?.find((p) => p.id === m.user_b);
       const contacts = { a: side === 'a' ? contact : m.a_contact, b: side === 'b' ? contact : m.b_contact };
-      const fa = (A?.long_answers?.first_date || [])[0], fb = (B?.long_answers?.first_date || [])[0];
-      const dateIdea = fa && fa === fb ? fa : null;
+      const ta: string[] = A?.long_answers?.tags || [], tb: string[] = B?.long_answers?.tags || [];
+      const dateIdea = ta.find((t) => tb.includes(t)) || null;
       if (A && B) {
         const mk = (to: typeof A, partner: typeof A, s: 'a' | 'b', o: 'a' | 'b') => {
           const d = { toName: to.first_name, partnerName: partner.first_name, partnerContact: contacts[o] || (contacts[s] ? null : partner.email), dateIdea, link: matchUrl(m.id, s) };

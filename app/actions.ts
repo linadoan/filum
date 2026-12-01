@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { HEARD_FROM, cleanSource } from '@/lib/sources';
 import { studentInstitution } from '@/lib/domains';
-import { LONG_QUESTIONS } from '@/lib/questions';
+import { DIMENSIONS, ESSENTIALS, STATEMENTS, impKey } from '@/lib/questions';
 
 export type ProfileState = { error?: string };
 
@@ -68,35 +68,40 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   }
 
   await supabase.rpc('ensure_my_invites');
-  redirect('/onboarding');
+  redirect('/onboarding/more');
 }
 
-/** Long questionnaire (optional). */
+/** Questionnaire: essentials (required) + go deeper (optional). */
 export async function saveLongAnswers(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/');
 
   const answers: Record<string, string | string[]> = {};
-  for (const q of LONG_QUESTIONS) {
+  for (const q of ESSENTIALS) {
     if (q.type === 'single') {
       const v = String(formData.get(q.key) || '');
       if (q.options!.includes(v)) answers[q.key] = v;
     } else if (q.type === 'multi') {
-      const vs = formData.getAll(q.key).map(String).filter((v) => q.options!.includes(v)).slice(0, q.max || 99);
+      const vs = [...new Set(formData.getAll(q.key).map(String))].filter((v) => q.options!.includes(v)).slice(0, q.max || 99);
+      if (q.min && vs.length < q.min) return { error: `${q.label} – please pick at least ${q.min}.` };
       if (vs.length) answers[q.key] = vs;
-    } else if (q.type === 'rank') {
-      const vs = formData.getAll(q.key).map(String);
-      const valid = vs.length === q.options!.length && new Set(vs).size === vs.length && vs.every((v) => q.options!.includes(v));
-      if (valid) answers[q.key] = vs;
     } else if (q.type === 'range') {
       const a = Number(formData.get('age_min')), b = Number(formData.get('age_max'));
       if (a >= 18 && b <= 35 && a <= b) answers[q.key] = [String(a), String(b)];
-    } else {
-      const v = String(formData.get(q.key) || '').trim().slice(0, 280);
-      if (v) answers[q.key] = v;
     }
+    if (q.required && !answers[q.key]) return { error: `Please answer: ${q.label}` };
   }
+  for (const s of STATEMENTS) {
+    const v = String(formData.get(s.key) || '');
+    if (['1', '2', '3', '4', '5'].includes(v)) answers[s.key] = v;
+    else if (s.core) return { error: `Please answer every statement in the essentials (missing: “${s.text}”).` };
+  }
+  for (const d of DIMENSIONS) {
+    const v = String(formData.get(impKey(d.key)) || '');
+    if (['1', '2', '3'].includes(v)) answers[impKey(d.key)] = v;
+  }
+
   const { error } = await supabase
     .from('profiles')
     .update({ long_answers: answers, updated_at: new Date().toISOString() })

@@ -25,24 +25,29 @@ export function SmoothScroll() {
   return null;
 }
 
-/** Catmull-Rom through points → smooth cubic path. */
+/** Centripetal Catmull-Rom → cubic Béziers: no cusps or kinks, even with uneven point spacing. */
 function smoothPath(pts: [number, number][]) {
-  let d = `M${pts[0][0].toFixed(0)} ${pts[0][1].toFixed(0)}`;
+  const dist = (a: [number, number], b: [number, number]) => Math.max(1e-3, Math.hypot(b[0] - a[0], b[1] - a[1]));
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(0)} ${c1[1].toFixed(0)}, ${c2[0].toFixed(0)} ${c2[1].toFixed(0)}, ${p2[0].toFixed(0)} ${p2[1].toFixed(0)}`;
+    const d1 = Math.sqrt(dist(p0, p1)), d2 = Math.sqrt(dist(p1, p2)), d3 = Math.sqrt(dist(p2, p3));
+    const c1 = [0, 1].map((k) => (d1 * d1 * p2[k] - d2 * d2 * p0[k] + (2 * d1 * d1 + 3 * d1 * d2 + d2 * d2) * p1[k]) / (3 * d1 * (d1 + d2)));
+    const c2 = [0, 1].map((k) => (d3 * d3 * p1[k] - d2 * d2 * p3[k] + (2 * d3 * d3 + 3 * d3 * d2 + d2 * d2) * p2[k]) / (3 * d3 * (d3 + d2)));
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)}, ${c2[0].toFixed(1)} ${c2[1].toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
   }
   return d;
 }
 
-/** A round loop the thread makes around a point (like the carousels' thread). */
-function loop(cx: number, cy: number, r: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (let k = 0; k <= 8; k++) {
-    const a = Math.PI / 2 - (k * 2 * Math.PI) / 8;
-    out.push([cx + r * Math.cos(a) + k * 3, cy - r + r * Math.sin(a) * -1]);
+/**
+ * A round loop like a thread lying on paper (a looped cycloid): the line arrives level at y,
+ * curls once (up when dir = -1, down when dir = 1) and leaves level again. Dense points keep it round.
+ */
+function loop(cx: number, y: number, size = 1, dir: 1 | -1 = -1, leftward = false): [number, number][] {
+  const R = 34 * size, D = 78 * size, sx = leftward ? -1 : 1, out: [number, number][] = [];
+  for (let k = 0; k <= 24; k++) {
+    const t = -Math.PI + (k * 2 * Math.PI) / 24;
+    out.push([cx + sx * (R * t - D * Math.sin(t)), y + dir * (D * Math.cos(t) + D)]);
   }
   return out;
 }
@@ -66,30 +71,29 @@ export function PageThread() {
       };
       const h2 = el.querySelector<HTMLElement>('#waitlist h2');
       let wh: DOMRect | undefined;
-      if (h2) { const r = document.createRange(); r.selectNodeContents(h2); wh = r.getClientRects()[0] || h2.getBoundingClientRect(); }
+      if (h2) { const r = document.createRange(); r.selectNodeContents(h2); const rs = [...r.getClientRects()]; const top = Math.min(...rs.map((x) => x.top)); const right = Math.max(...rs.map((x) => x.right)); wh = rs.length ? new DOMRect(0, top, right, 0) : h2.getBoundingClientRect(); }
       const base = el.getBoundingClientRect();
-      const wx = wh ? wh.left - base.left : W * 0.3, wy = wh ? wh.top - base.top + wh.height : 0;
+      const wr = wh ? wh.right - base.left : W * 0.7, wy = wh ? wh.top - base.top + 40 : 0;
       const hero = top('.hero'), story = top('#story'), ben = top('#benefits'), how = top('#how'), wait = top('#waitlist');
       const pts: [number, number][] = [
-        [W + 40, hero + 140],
-        [W * 0.84, hero + 230],
-        [W * 0.7, hero + 430],
-        ...loop(W * 0.78, hero + 560, 64),
-        [W * 0.95, story - 40],
-        [W * 0.97, story + 220],
-        [W * 0.6, story + 120],
-        [W * 0.04, story + 60],
-        [W * 0.03, ben - 80],
-        [W * 0.05, (ben + how) / 2],
-        [W * 0.03, how - 60],
-        [W * 0.5, how - 20],
-        [W * 0.97, how + 40],
-        [W * 0.97, wait - 40],
-        [W * 0.62, wait + 20],
-        [wx - 220, wy - 20],
-        ...loop(wx - 120, wy + 30, 40),
-        [wx - 60, wy + 90],
-        [wx + 10, wy + 100],
+        [W + 60, hero + 40],
+        [W * 0.93, hero + 220],
+        [W * 0.88, hero + 400],
+        ...loop(W * 0.76, hero + 430, 1.1, -1, true),
+        [W * 0.52, hero + 520],
+        [W * 0.22, story - 30],
+        [W * 0.05, story + 220],
+        [W * 0.04, ben + 240],
+        [W * 0.04, (ben + how) / 2],
+        [W * 0.07, how - 200],
+        [W * 0.24, how - 70],
+        ...loop(W * 0.45, how - 70, 0.9),
+        [W * 0.72, how - 40],
+        [W * 0.95, how + 220],
+        [W * 0.965, wait - 160],
+        [W * 0.94, wait + 40],
+        ...loop(Math.min(W * 0.86, wr + 150), wy, 0.8, -1, true),
+        [wr + 30, wy + 30],
       ];
       s.setAttribute('viewBox', `0 0 ${W} ${H}`);
       s.style.height = `${H}px`;
@@ -104,7 +108,7 @@ export function PageThread() {
     paint();
     const intro = gsap.to(state, { base: 0.09, duration: 1.6, delay: 3.3, ease: 'power2.inOut', onUpdate: paint });
     const st = ScrollTrigger.create({
-      trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true,
+      trigger: el, start: 'top top', end: 'bottom bottom', scrub: 1.2, invalidateOnRefresh: true,
       onUpdate: (self) => { state.prog = self.progress; paint(); },
     });
     const onRefresh = () => { build(); paint(); };

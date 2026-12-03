@@ -140,7 +140,7 @@ a:hover { opacity: .8; }
 .waitlist { position: relative; z-index: 2; padding-top: 128px; padding-bottom: 128px; text-align: center; }
 .join-form { margin: 48px auto 0; max-width: 560px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .input { flex: 1 1 280px; min-width: 0; padding: 16px 24px; border-radius: 999px; border: 1px solid var(--ink); background: transparent; font: inherit; color: var(--ink); }
-.input::placeholder { color: #8a6f6a; }
+.input::placeholder { color: #6E5A55; }
 .input:focus, select:focus, textarea:focus { outline: 2px solid var(--petrol); outline-offset: 4px; }
 .form-msg { margin: 16px auto 0; max-width: 560px; font-size: 14px; line-height: 20px; color: var(--ink-soft); }
 .form-msg.ok { color: var(--petrol); font-weight: 600; }
@@ -362,3 +362,35 @@ table.data th, table.data td { text-align: left; padding: 8px 12px; border-botto
 .invite-state { font-size: 14px; color: var(--ink-soft); }
 
 .hand { font-family: var(--f-hand); color: var(--red-light); font-weight: 400; }
+
+/* ---- Polish pass (hallmark + unslop audit, Dec 2026) ---- */
+:root { --line: rgba(26, 20, 20, .12); --paper-white: #FBF8F2; }
+.display, .h2, .h3 { text-wrap: balance; }
+.stat b { font-variant-numeric: tabular-nums; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.btn { transition: background .2s, transform .12s; }
+.btn:active { transform: scale(.97); }
+.btn:disabled, .rank-btn:disabled { cursor: not-allowed; background: var(--line); color: var(--ink-soft); opacity: 1; }
+.rank-btn:disabled { background: transparent; color: rgba(26, 20, 20, .3); }
+@media (prefers-reduced-motion: reduce) {
+  .fw { animation: none; opacity: 1; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+
+/* Thread through the page */
+.page-thread { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none; z-index: 3; overflow: visible; }
+@media (max-width: 899px) { .page-thread { display: none; } }
+
+/* Rotating word in the hero line */
+.text-rotate.rot { display: inline-flex; color: var(--red); font-weight: 600; overflow: hidden; vertical-align: bottom; }
+.rot .text-rotate-element { will-change: transform; }
+
+/* Marquee */
+.marquee { padding: 40px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.marquee .scroller { font-family: var(--f-display); font-weight: 400; font-size: clamp(32px, 4.4vw, 64px); line-height: 1.1; letter-spacing: -.02em; color: var(--ink); filter: none; }
+.marquee .sep { display: inline-block; width: .5em; height: .5em; margin: 0 .5em; vertical-align: middle; border: 2px solid var(--red); border-radius: 50%; }

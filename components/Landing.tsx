@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FigureHalf, FilumMark, LOOP_BACK, LOOP_FRONT } from './FilumMark';
 import WaitlistForm from './WaitlistForm';
+import { PageThread, SmoothScroll, useHeadingReveal } from './Motion';
+import RotatingText from './bits/RotatingText';
+import ScrollVelocity from './bits/ScrollVelocity';
 
 const HERO = 'Somewhere out there is your other half.'.split(' ');
 const STORY =
@@ -58,6 +61,8 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
   const stickyRef = useRef<HTMLDivElement>(null);
   const dotRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<SVGPolylineElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useHeadingReveal(rootRef);
 
   // Intro: show once, then remove from the DOM
   useEffect(() => {
@@ -148,7 +153,9 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
   };
 
   return (
-    <div className="root">
+    <div className="root" ref={rootRef} style={{ position: 'relative' }}>
+      <SmoothScroll />
+      <PageThread />
       {/* Cursor */}
       <svg aria-hidden="true" className="overlay-svg" style={{ zIndex: 60, mixBlendMode: 'normal' }}>
         <polyline ref={trailRef} fill="none" stroke="#A3202E" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
@@ -180,10 +187,8 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
 
       {/* Hero */}
       <section className="hero">
-        <div className="blob hero-blob-1" aria-hidden="true" style={{ width: 900, height: 900, right: -220, top: -160, background: 'radial-gradient(circle at 40% 40%, #A3202E 0%, #6B0F1A 38%, rgba(107,15,26,0) 70%)', filter: 'blur(32px)', opacity: 0.9 }} />
-        <div className="blob hero-blob-2" aria-hidden="true" style={{ width: 600, height: 600, left: -200, bottom: -220, background: 'radial-gradient(circle, #D9B8A0 0%, rgba(217,184,160,0) 70%)', filter: 'blur(24px)', animationDelay: '-6s' }} />
         <div className="wrap" style={{ position: 'relative', zIndex: 2, width: '100%', paddingTop: 48, paddingBottom: 96 }}>
-          <p className="eyebrow" style={{ marginBottom: 32 }}>{waiting ? <>{waiting} students waiting for Batch N01</> : 'From students for students'}</p>
+          {waiting ? <p className="eyebrow" style={{ marginBottom: 32 }}>{waiting} students waiting for Batch N01</p> : null}
           <h1 className="display" style={{ maxWidth: 1000 }}>
             {HERO.map((t, i) => (
               <span key={i}>
@@ -194,7 +199,20 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
             ))}
           </h1>
           <p className="lead" style={{ margin: '32px 0 0', maxWidth: 560 }}>
-            Real dates with fellow students. No swiping, no chatting – one match every Thursday, picked for you.
+            Real dates with fellow students. No{' '}
+            <RotatingText
+              texts={['swiping.', 'small talk.', 'ghosting.', 'endless chats.']}
+              mainClassName="rot"
+              splitBy="characters"
+              staggerDuration={0.012}
+              staggerFrom="last"
+              rotationInterval={2400}
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '-120%' }}
+              transition={{ type: 'spring', damping: 32, stiffness: 520 }}
+            />
+            <br />One match every Thursday, picked for you.
           </p>
           <div className="hero-ctas" style={{ marginTop: 48, display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
             <a className="btn" href={cta?.href || '#waitlist'}>{cta?.label || 'Join the waitlist'}</a>
@@ -239,12 +257,20 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
         </div>
       </section>
 
+      {/* Marquee */}
+      <section className="marquee" aria-label="One match every Thursday. No swiping. Real dates in Munich.">
+        <ScrollVelocity
+          texts={[<span key="m">One match every Thursday<i className="sep" aria-hidden="true" />No swiping<i className="sep" aria-hidden="true" />Real dates in Munich<i className="sep" aria-hidden="true" /></span>]}
+          velocity={40}
+          numCopies={4}
+        />
+      </section>
+
       {/* Benefits – ticket stack */}
       <section id="benefits" ref={benRef} className="benefits">
         <div ref={stickyRef} className="wrap benefits-sticky">
           <div className="benefits-head" style={{ flex: '1 1 320px' }}>
-            <p className="eyebrow">Why Filum</p>
-            <h2 className="h2">Less swiping. <span className="serif-i">More dating.</span></h2>
+            <h2 className="h2 reveal">Less swiping. <span className="serif-i">More dating.</span></h2>
             <p style={{ margin: '32px 0 0', fontSize: 14, lineHeight: '20px', color: 'var(--ink-soft)' }}>
               Scroll to see the next ticket · <span style={{ fontFamily: 'var(--f-display)', fontSize: 12 }}>0{ben.top + 1} / 04</span>
             </p>
@@ -284,10 +310,8 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
 
       {/* How it works */}
       <section id="how" className="how">
-        <div aria-hidden="true" style={{ position: 'absolute', width: 700, height: 700, left: '50%', top: -300, borderRadius: '50%', background: 'radial-gradient(circle, rgba(163,32,46,.9) 0%, rgba(163,32,46,0) 70%)', filter: 'blur(32px)' }} />
         <div className="wrap" style={{ position: 'relative', paddingTop: 128, paddingBottom: 128 }}>
-          <p className="eyebrow" style={{ color: 'var(--beige)', opacity: 0.7 }}>How it works</p>
-          <h2 className="h2" style={{ marginBottom: 64 }}>
+          <h2 className="h2 reveal" style={{ marginBottom: 64 }}>
             Three steps to <span style={{ fontFamily: 'var(--f-serif)', fontStyle: 'italic', letterSpacing: 0 }}>your date.</span>
           </h2>
           <div className="steps">
@@ -311,7 +335,7 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
 
       {/* Waitlist */}
       <section id="waitlist" className="wrap waitlist">
-        <h2 className="h2" style={{ maxWidth: 880, margin: '0 auto' }}>
+        <h2 className="h2 reveal" style={{ maxWidth: 880, margin: '0 auto' }}>
           Your other half is <span className="serif-i">already waiting.</span>
         </h2>
         {member ? (

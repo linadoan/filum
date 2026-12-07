@@ -16,11 +16,11 @@ export default async function More() {
     <AppShell>
       <div className="card">
         <a href="/account" className="back">← My profile</a>
-        <p className="eyebrow">Step 2 of 2 · optional</p>
+        <p className="eyebrow">Step 2 of 2</p>
         <h1 className="h2" style={{ fontSize: 40, lineHeight: '48px', marginBottom: 16 }}>
           A little <span className="serif-i">more about you.</span>
         </h1>
-        <p className="lead" style={{ margin: '0 0 32px' }}>Just tap what fits – about two minutes. Skip anything you like.</p>
+        <p className="lead" style={{ margin: '0 0 32px' }}>The essentials take about four minutes – that’s what we match you on. Want even better matches? Go deeper at the end.</p>
         <LongForm initial={(profile.long_answers as Record<string, string | string[]>) || {}} />
       </div>
     </AppShell>

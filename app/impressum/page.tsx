@@ -1,6 +1,6 @@
 import AppShell from '@/components/AppShell';
 
-export const metadata = { title: 'Impressum – Filum' };
+export const metadata = { title: 'Impressum – Filum', alternates: { canonical: 'https://findfilum.com/impressum' } };
 
 export default function Impressum() {
   return (

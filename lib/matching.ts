@@ -3,10 +3,13 @@
  *
  * Built on what research says works:
  *  1. Hard, mutual filters first (dealbreakers weigh more than "dealmakers").
- *  2. A transparent compatibility score from the questionnaire – no black box.
+ *  2. A transparent compatibility score from the questionnaire – no black box:
+ *     85 % weighted Manhattan distance over 7 dimensions + 15 % shared interest tags (Jaccard).
  *  3. Pairing across the whole pool at once: everyone gets at most one match, nobody is favoured, no repeats.
- *  4. Concrete reasons ("you both ranked humour first") – perceived similarity drives attraction.
+ *  4. Concrete reasons ("you both love long talks about big ideas") – perceived similarity drives attraction.
  */
+
+import { DIMENSIONS, STATEMENTS, impKey, type DimensionKey } from './questions';
 
 export type Answers = Record<string, string | string[] | undefined>;
 
@@ -27,12 +30,6 @@ export type MatchResult = { pairs: Pair[]; unmatched: string[]; candidateEdges: 
 // ---------- helpers ----------
 const arr = (v: unknown): string[] => (Array.isArray(v) ? (v as string[]) : []);
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
-const SMOKE = ['Never', 'Socially', 'Yes'];
-const DRINK = ['Never', 'Sometimes', 'Often'];
-const OUT = ['Rarely', 'Sometimes', 'Every weekend'];
-const ENERGY = ['Introvert', 'Somewhere in between', 'Extrovert'];
-const IMPORTANCE: Record<string, number> = { 'Doesn’t matter': 0, 'A little': 1, 'A lot': 2 };
-const ord = (scale: string[], v?: string) => (v ? scale.indexOf(v) : -1);
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
 
@@ -58,14 +55,9 @@ function hitsDealbreaker(x: MatchProfile, y: MatchProfile) {
   const ya = y.long_answers || {};
   for (const item of d) {
     if (item === 'Smoking' && ['Socially', 'Yes'].includes(str(ya.smoking) || '')) return true;
-    if (item === 'Drinks often' && str(ya.drinking) === 'Often') return true;
     if (item === 'Different relationship goals' && x.looking_for !== y.looking_for) return true;
     if (item === 'Doesn’t want kids' && str(ya.kids) === 'Don’t want kids') return true;
     if (item === 'Definitely wants kids' && str(ya.kids) === 'Want kids') return true;
-    if (item === 'Very different going-out habits') {
-      const dx = ord(OUT, str(x.long_answers?.going_out)), dy = ord(OUT, str(ya.going_out));
-      if (dx >= 0 && dy >= 0 && Math.abs(dx - dy) === 2) return true;
-    }
   }
   return false;
 }
@@ -89,117 +81,82 @@ export function compatible(x: MatchProfile, y: MatchProfile) {
 }
 
 // ---------- 2. score (0–100) ----------
-type Part = { weight: number; value: number | null }; // value 0..1, null = unknown
-
-/** Ranked top-3 values: shared values count more the higher both ranked them. */
-function rankedOverlap(a: string[], b: string[]) {
-  if (!a.length || !b.length) return null;
-  let s = 0;
-  a.forEach((v, i) => {
-    const j = b.indexOf(v);
-    if (j >= 0) s += (3 - i) + (3 - j);
-  });
-  return Math.min(1, s / 10); // two strong shared values ≈ full score
+/** Answer to a statement as 1–5, or null. */
+function likert(a: Answers, key: string) {
+  const n = Number(a[key]);
+  return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
 }
 
-/** Full rankings: 1 = identical order, 0 = reversed. */
-function rankSimilarity(a: string[], b: string[]) {
-  if (!a.length || a.length !== b.length) return null;
-  const n = a.length;
-  let d = 0;
-  a.forEach((v, i) => { d += Math.abs(i - b.indexOf(v)); });
-  const max = Math.floor((n * n) / 2);
-  return 1 - d / max;
+/** Position on a dimension: mean of its answered statements (reverse-keyed ones flipped), 1–5 or null. */
+export function dimensionScore(a: Answers, dim: DimensionKey) {
+  const vals: number[] = [];
+  for (const s of STATEMENTS) {
+    if (s.dim !== dim) continue;
+    const v = likert(a, s.key);
+    if (v !== null) vals.push(s.reverse ? 6 - v : v);
+  }
+  return vals.length ? vals.reduce((p, q) => p + q, 0) / vals.length : null;
 }
 
-function jaccard(a: string[], b: string[]) {
+/** How much a dimension matters to someone: 0.5 / 1 / 2. Unanswered = 1. */
+function importance(a: Answers, dim: DimensionKey) {
+  return ({ '1': 0.5, '2': 1, '3': 2 } as Record<string, number>)[str(a[impKey(dim)]) || ''] ?? 1;
+}
+
+/** 1 − weighted Manhattan distance across the 7 dimensions, normalised to 0–1. Null if no shared dimension. */
+export function dimensionFit(A: Answers, B: Answers) {
+  let dist = 0, w = 0;
+  for (const { key } of DIMENSIONS) {
+    const a = dimensionScore(A, key), b = dimensionScore(B, key);
+    if (a === null || b === null) continue;
+    const weight = (importance(A, key) + importance(B, key)) / 2;
+    dist += weight * (Math.abs(a - b) / 4);
+    w += weight;
+  }
+  return w ? 1 - dist / w : null;
+}
+
+export function jaccard(a: string[], b: string[]) {
   if (!a.length || !b.length) return null;
   const inter = a.filter((v) => b.includes(v)).length;
   return inter / new Set([...a, ...b]).size;
 }
 
-/** Lifestyle closeness on a 3-step scale, weighted by how much each person said it matters. */
-function lifestyle(scale: string[], va?: string, vb?: string, impA?: string, impB?: string) {
-  const a = ord(scale, va), b = ord(scale, vb);
-  if (a < 0 || b < 0) return { value: null, weight: 1 };
-  const closeness = 1 - Math.abs(a - b) / 2;
-  const imp = Math.max(IMPORTANCE[impA || ''] ?? 1, IMPORTANCE[impB || ''] ?? 1);
-  return { value: closeness, weight: 1 + imp * 2 }; // matters a lot → counts 5×
-}
-
+/** Overall fit = 85 % dimensions + 15 % shared interest tags. Unknown parts count as neutral (0.5). */
 export function score(x: MatchProfile, y: MatchProfile): number {
   const A = x.long_answers || {}, B = y.long_answers || {};
-  const smoke = lifestyle(SMOKE, str(A.smoking), str(B.smoking), str(A.match_smoking), str(B.match_smoking));
-  const drink = lifestyle(DRINK, str(A.drinking), str(B.drinking), str(A.match_drinking), str(B.match_drinking));
-  const out = lifestyle(OUT, str(A.going_out), str(B.going_out));
-  const ea = ord(ENERGY, str(A.energy)), eb = ord(ENERGY, str(B.energy));
-  const firstChoice = (k: string) => {
-    const a = arr(A[k]), b = arr(B[k]);
-    if (!a.length || !b.length) return null;
-    return a[0] === b[0] ? 1 : a.slice(0, 2).some((v) => b.slice(0, 2).includes(v)) ? 0.5 : 0;
-  };
-  const kids = (() => {
-    const a = str(A.kids), b = str(B.kids);
-    if (!a || !b) return null;
-    if (a === b) return 1;
-    return a === 'Not sure yet' || b === 'Not sure yet' ? 0.6 : 0;
-  })();
-
-  const parts: Part[] = [
-    { weight: 25, value: rankedOverlap(arr(A.values), arr(B.values)) },
-    { weight: 15, value: rankSimilarity(arr(A.cared_for), arr(B.cared_for)) },
-    { weight: 15, value: jaccard(arr(A.interests), arr(B.interests)) === null ? null : Math.min(1, (jaccard(arr(A.interests), arr(B.interests)) as number) * 2.5) },
-    { weight: 8, value: jaccard(arr(A.humour), arr(B.humour)) },
-    { weight: 6, value: firstChoice('weekend') },
-    { weight: 4, value: firstChoice('first_date') },
-    { weight: 5, value: ea < 0 || eb < 0 ? null : 1 - Math.abs(ea - eb) / 2 },
-    { weight: 6, value: kids },
-    { weight: 3 * smoke.weight, value: smoke.value },
-    { weight: 2 * drink.weight, value: drink.value },
-    { weight: 3, value: out.value },
-    { weight: 6, value: x.looking_for === y.looking_for ? 1 : 0.6 },
-  ];
-  // Unknown answers count as neutral (0.5), so people without the long questionnaire still get fair matches.
-  let total = 0, w = 0;
-  for (const p of parts) { total += p.weight * (p.value ?? 0.5); w += p.weight; }
-  return Math.round((total / w) * 100);
+  const dims = dimensionFit(A, B) ?? 0.5;
+  const tags = jaccard(arr(A.tags), arr(B.tags)) ?? 0.5;
+  return Math.round((0.85 * dims + 0.15 * tags) * 100);
 }
 
 // ---------- 4. reasons & conversation starter ----------
-const ORD = ['first', 'second', 'third'];
-
 export function explain(x: MatchProfile, y: MatchProfile): { reasons: string[]; starter: string } {
   const A = x.long_answers || {}, B = y.long_answers || {};
   const reasons: string[] = [];
 
-  const va = arr(A.values), vb = arr(B.values);
-  const sharedValues = va.filter((v) => vb.includes(v));
-  if (sharedValues.length) {
-    const v = sharedValues[0], ia = va.indexOf(v), ib = vb.indexOf(v);
-    reasons.push(ia === ib ? `You both put ${v.toLowerCase()} ${ORD[ia]} when it comes to what matters most.` : `${v} is in both of your top 3 values.`);
+  const shared = arr(A.tags).filter((v) => arr(B.tags).includes(v));
+  if (shared.length >= 2) reasons.push(`You’re both into ${shared[0].toLowerCase()} and ${shared[1].toLowerCase()}.`);
+  else if (shared.length === 1) reasons.push(`You’re both into ${shared[0].toLowerCase()}.`);
+
+  // Statements you answered the same way – strongest agreement first.
+  const agree: { text: string; strength: number }[] = [];
+  for (const s of STATEMENTS) {
+    const a = likert(A, s.key), b = likert(B, s.key);
+    if (a === null || b === null) continue;
+    if (s.hi && a >= 4 && b >= 4) agree.push({ text: s.hi, strength: a + b });
+    else if (s.lo && a <= 2 && b <= 2) agree.push({ text: s.lo, strength: 12 - a - b });
   }
-  const ca = arr(A.cared_for), cb = arr(B.cared_for);
-  if (ca[0] && ca[0] === cb[0]) reasons.push(`You both feel most cared for through ${ca[0].toLowerCase()}.`);
-  const si = arr(A.interests).filter((v) => arr(B.interests).includes(v));
-  if (si.length >= 2) reasons.push(`You’re both into ${si[0].toLowerCase()} and ${si[1].toLowerCase()}.`);
-  else if (si.length === 1) reasons.push(`You’re both into ${si[0].toLowerCase()}.`);
-  const sh = arr(A.humour).filter((v) => arr(B.humour).includes(v));
-  if (sh.length) reasons.push(`Same kind of humour: ${sh[0].toLowerCase()}.`);
-  const wa = arr(A.weekend), wb = arr(B.weekend);
-  if (wa[0] && wa[0] === wb[0]) reasons.push(`Your ideal weekend looks the same: ${wa[0].toLowerCase()}.`);
-  if (str(A.energy) && str(A.energy) === str(B.energy) && str(A.energy) !== 'Somewhere in between') reasons.push(`Two ${str(A.energy)!.toLowerCase()}s – you’ll get each other’s social battery.`);
+  agree.sort((p, q) => q.strength - p.strength).forEach((r) => reasons.push(r.text));
+
   const la = x.languages || [], lb = y.languages || [];
   if (la.length === 1 && lb.length === 1 && la[0] === lb[0]) reasons.push(`You both prefer to date in ${la[0] === 'de' ? 'German' : 'English'}.`);
   if (!reasons.length) reasons.push(x.looking_for === y.looking_for ? 'You’re looking for the same thing right now.' : 'You both said you’re open to seeing where it goes.');
 
-  const fa = arr(A.first_date), fb = arr(B.first_date);
-  const date = fa[0] && fa[0] === fb[0] ? fa[0] : undefined;
-  const starter = si.length
-    ? `Ask about their favourite ${si[0].toLowerCase().split(' & ')[0]} moment this year.`
-    : sharedValues.length
-      ? `Ask what ${sharedValues[0].toLowerCase()} means to them.`
-      : 'Ask about the best thing that happened to them this week.';
-  return { reasons: reasons.slice(0, 3), starter: date ? `${starter} You both picked “${date.toLowerCase()}” as the ideal first date.` : starter };
+  const starter = shared.length
+    ? `Ask about their favourite ${shared[0].toLowerCase()} moment this year.`
+    : 'Ask about the best thing that happened to them this week.';
+  return { reasons: reasons.slice(0, 3), starter };
 }
 
 // ---------- 3. pairing across the whole pool ----------

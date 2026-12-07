@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { deleteAccount, setPaused, signOut } from '@/app/actions';
-import { LONG_QUESTIONS } from '@/lib/questions';
+import { ESSENTIALS, EXTRA_STATEMENTS, extraAnswered, hasEssentials } from '@/lib/questions';
 import { matchToken } from '@/lib/match-token';
 import { batchLabel, batchMap } from '@/lib/batch';
 import { FilumMark } from '@/components/FilumMark';
@@ -58,7 +58,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
   const answers = (profile.long_answers || {}) as Record<string, unknown>;
   const langs: string[] = Array.isArray(profile.languages) ? profile.languages : [];
-  const answered = LONG_QUESTIONS.filter((q) => show(q.type, answers[q.key])).length;
+  const done = hasEssentials(answers);
+  const deeper = extraAnswered(answers);
 
   return (
     <AppShell>
@@ -68,6 +69,11 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <p className="lead" style={{ marginTop: 16 }}>
           {profile.paused ? 'Matching is paused – you won’t get a match until you resume.' : <>Next drop: <b>{nextDrop()}, 7 pm</b>.</>}
         </p>
+        {!done && (
+          <p className="form-msg" style={{ textAlign: 'left', margin: '16px 0 0' }}>
+            New questionnaire: <a href="/onboarding/more">answer the essentials</a> (about four minutes) so we can match you properly.
+          </p>
+        )}
         {!langs.length && (
           <p className="form-msg" style={{ textAlign: 'left', margin: '16px 0 0' }}>
             New question: which languages are you comfortable dating in? <a href="/account/edit">Answer it</a> so we can match you right.
@@ -111,16 +117,17 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
         <section className="acc-section">
           <div className="acc-head">
-            <h2 className="h3" style={{ margin: 0 }}>My answers <span style={{ fontSize: 14, color: 'var(--ink-soft)' }}>{answered}/{LONG_QUESTIONS.length}</span></h2>
-            <a href="/onboarding/more">{answered ? 'Edit' : 'Answer'}</a>
+            <h2 className="h3" style={{ margin: 0 }}>My answers</h2>
+            <a href="/onboarding/more">{done ? 'Edit' : 'Answer'}</a>
           </div>
-          {answered === 0 && <p style={{ color: 'var(--ink-soft)' }}>Two minutes of tapping, a much more accurate match.</p>}
-          {answered > 0 && (
+          {!done && <p style={{ color: 'var(--ink-soft)' }}>Four minutes of tapping – that’s what we match you on.</p>}
+          {done && (
             <dl className="dl">
-              {LONG_QUESTIONS.map((q) => {
+              {ESSENTIALS.map((q) => {
                 const v = show(q.type, answers[q.key]);
                 return [<dt key={q.key + 't'}>{q.label}</dt>, <dd key={q.key + 'd'} className={v ? '' : 'empty'}>{v || '–'}</dd>];
               })}
+              <dt>Personality</dt><dd>Essentials answered{deeper ? ` · ${deeper}/${EXTRA_STATEMENTS.length} deeper questions` : ''}</dd>
             </dl>
           )}
         </section>

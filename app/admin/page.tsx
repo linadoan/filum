@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { hasEssentials } from '@/lib/questions';
 import AppShell from '@/components/AppShell';
 import { supabaseAdmin, supabaseServer } from '@/lib/supabase/server';
 import { isTeam } from '@/lib/team';
@@ -29,7 +30,7 @@ export default async function Admin() {
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
   const women = rows.filter((r) => r.gender === 'woman').length;
   const invited = rows.filter((r) => r.verified_via === 'invite').length;
-  const withLong = rows.filter((r) => r.long_answers && Object.keys(r.long_answers as object).length > 0).length;
+  const withLong = rows.filter((r) => hasEssentials(r.long_answers as Record<string, unknown> | null)).length;
   const lastWeek = rows.filter((r) => Date.now() - new Date(r.created_at).getTime() < 7 * 864e5).length;
 
   const byUni = new Map<string, number>();
@@ -95,7 +96,7 @@ export default async function Admin() {
         <div className="stat"><b>{total}</b>Sign-ups</div>
         <div className="stat"><b>{lastWeek}</b>Last 7 days</div>
         <div className="stat"><b>{pct(women)}%</b>Women (goal ≥ 35–40%)</div>
-        <div className="stat"><b>{pct(withLong)}%</b>Long questionnaire</div>
+        <div className="stat"><b>{pct(withLong)}%</b>Questionnaire done</div>
         <div className="stat"><b>{invited}</b>Joined via invite</div>
       </div>
       <h2 className="h3">Where they came from</h2>
@@ -252,7 +253,7 @@ export default async function Admin() {
           <legend>To</legend>
           <div className="choices">
             <label className="choice"><input type="radio" name="audience" value="all" defaultChecked /> All members ({audAll})</label>
-            <label className="choice"><input type="radio" name="audience" value="no_long" /> Without long questionnaire ({audNoLong})</label>
+            <label className="choice"><input type="radio" name="audience" value="no_long" /> Without the new questionnaire ({audNoLong})</label>
           </div>
         </fieldset>
         <label className="check"><input type="checkbox" name="cta" defaultChecked /><span>Add a button (to the profile, or to the questionnaire for the second group)</span></label>

@@ -1,0 +1,16 @@
+# Filum
+
+> Real dates with fellow students in Munich. No swiping, no chatting – one match every Thursday, picked for you.
+
+Filum is a free matchmaking service for students in Munich, built by students for students. Members sign up with a student email from any Munich university or art school (or get invited by a friend), answer a short questionnaire, and every Thursday at 7 pm receive one match chosen for their values, humour and what they're looking for. If both say yes, Filum suggests a place and time for a real date – no chatting first. The idea comes from Plato's Symposium: somewhere out there is your other half.
+
+## Key pages
+
+- [Home](https://findfilum.com/): What Filum is, how it works, FAQ and the waitlist sign-up
+- [Privacy policy](https://findfilum.com/privacy): What data Filum collects, why, and how long it is kept
+- [Impressum](https://findfilum.com/impressum): Legal notice and contact details
+
+## Contact
+
+- Email: hello@findfilum.com
+- Instagram: https://instagram.com/findfilum

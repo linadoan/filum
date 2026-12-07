@@ -1,6 +1,6 @@
 import AppShell from '@/components/AppShell';
 
-export const metadata = { title: 'Privacy – Filum' };
+export const metadata = { title: 'Privacy – Filum', alternates: { canonical: 'https://findfilum.com/privacy' } };
 
 export default function Privacy() {
   return (

@@ -339,7 +339,7 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
           <div className="steps">
             {[
               ['01', 'Sign up', 'Join with your student email from any Munich university or art school – or with an invite from a friend who’s already in.'],
-              ['02', 'Tell us about you', 'A one-minute questionnaire. Share more, get better matches.'],
+              ['02', 'Tell us about you', 'A four-minute questionnaire. Share more, get better matches.'],
               ['03', 'The Thursday drop', 'Every Thursday at 7 pm you get one match – and why you two might click. Then you both say yes or no.'],
               ['04', 'Go on a date', 'Share when you’re free, we suggest the place and time. No chatting first, just meet.'],
             ].map(([n, h, p]) => (

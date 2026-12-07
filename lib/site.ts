@@ -11,7 +11,7 @@ export const SITE = {
   description: 'Real dates with fellow students in Munich. No swiping, no chatting – one match every Thursday, picked for you.',
   email: 'hello@findfilum.com',
   founder: 'Lina Doan', // named in the Impressum as the person running Filum
-  logo: `${SITE_URL}/apple-icon.png`,
+  logo: `${SITE_URL}/logo.png`,
   // Only profiles actually linked on the site. TODO: add TikTok/LinkedIn here once they're linked on the site.
   sameAs: ['https://instagram.com/findfilum'],
   instagram: '@findfilum',

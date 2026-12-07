@@ -394,3 +394,26 @@ html.lenis, html.lenis body { height: auto; }
 .marquee { padding: 40px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .marquee .scroller { font-family: var(--f-display); font-weight: 400; font-size: clamp(32px, 4.4vw, 64px); line-height: 1.1; letter-spacing: -.02em; color: var(--ink); filter: none; }
 .marquee .sep { display: inline-block; width: .5em; height: .5em; margin: 0 .5em; vertical-align: middle; border: 2px solid var(--red); border-radius: 50%; }
+
+/* About, why, FAQ, contact */
+.about, .why, .faq, .contact { position: relative; z-index: 2; }
+.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 64px; padding-top: 128px; padding-bottom: 128px; }
+.about p, .why p, .contact p { margin: 24px 0 0; max-width: 560px; font-size: 18px; line-height: 28px; }
+.why { padding-top: 128px; padding-bottom: 64px; }
+.why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px 48px; margin-top: 24px; }
+.why-grid p { border-top: 1px dashed rgba(107, 15, 26, .35); padding-top: 24px; }
+.faq { padding-top: 64px; padding-bottom: 64px; max-width: 880px; }
+.faq-list { margin-top: 48px; border-top: 1px solid rgba(26, 20, 20, .2); }
+.faq-item { border-bottom: 1px solid rgba(26, 20, 20, .2); }
+.faq-item summary { cursor: pointer; list-style: none; padding: 24px 40px 24px 0; position: relative; font-size: 20px; line-height: 28px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: '+'; position: absolute; right: 8px; top: 22px; font-size: 24px; color: var(--red); transition: transform .2s; }
+.faq-item[open] summary::after { transform: rotate(45deg); }
+.faq-item p { margin: 0 0 24px; max-width: 680px; font-size: 17px; line-height: 26px; color: var(--ink-soft); }
+.contact { padding-top: 0; padding-bottom: 96px; text-align: center; }
+.contact p { margin: 16px auto 0; }
+.contact a { color: var(--red); }
+@media (max-width: 720px) {
+  .about { padding-top: 96px; padding-bottom: 96px; gap: 48px; }
+  .why { padding-top: 96px; }
+}

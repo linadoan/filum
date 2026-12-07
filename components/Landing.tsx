@@ -6,6 +6,7 @@ import WaitlistForm from './WaitlistForm';
 import { PageThread, SmoothScroll, useHeadingReveal } from './Motion';
 import RotatingText from './bits/RotatingText';
 import ScrollVelocity from './bits/ScrollVelocity';
+import { FAQ, SITE } from '@/lib/site';
 
 const HERO = 'Somewhere out there is your other half.'.split(' ');
 const STORY =
@@ -180,6 +181,7 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
           <a href="#story">The story</a>
           <a href="#benefits">Why Filum</a>
           <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
           {!member && <a href="#login" onClick={() => document.getElementById('waitlist')?.scrollIntoView({ behavior: 'smooth' })}>Log in</a>}
           <a className="btn btn-sm" href={cta?.href || '#waitlist'}>{cta?.label || 'Join waitlist'}</a>
         </nav>
@@ -308,17 +310,38 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
         </div>
       </section>
 
+      {/* What Filum is + who it's for */}
+      <section id="about" className="wrap about">
+        <div className="about-col">
+          <h2 className="h2 reveal">What Filum <span className="serif-i">is.</span></h2>
+          <p>
+            Filum is a matchmaking service for students in Munich, built by students for students. Instead of an app full of profiles to swipe
+            through, you get one match a week, picked for you – and a real date. The name is the red thread from Plato’s Symposium that brings two
+            halves back together.
+          </p>
+        </div>
+        <div className="about-col">
+          <h2 className="h2 reveal">Who it’s <span className="serif-i">for.</span></h2>
+          <p>
+            Filum is for students at any university or art school in Munich. You sign up with your student email, so everyone you meet is
+            verified – no bots, no fakes. Not a student? Every member can invite two friends. You choose the languages you’re comfortable dating
+            in, English or German, and we only match you with someone you share one with.
+          </p>
+        </div>
+      </section>
+
       {/* How it works */}
       <section id="how" className="how">
         <div className="wrap" style={{ position: 'relative', paddingTop: 128, paddingBottom: 128 }}>
           <h2 className="h2 reveal" style={{ marginBottom: 64 }}>
-            Three steps to <span style={{ fontFamily: 'var(--f-serif)', fontStyle: 'italic', letterSpacing: 0 }}>your date.</span>
+            Four steps to <span style={{ fontFamily: 'var(--f-serif)', fontStyle: 'italic', letterSpacing: 0 }}>your date.</span>
           </h2>
           <div className="steps">
             {[
-              ['01', 'Tell us about you', 'A one-minute questionnaire. Share more, get better matches.'],
-              ['02', 'The Thursday drop', 'Every Thursday at 7 pm you get one match – and why you two might click.'],
-              ['03', 'Go on a date', 'Share when you’re free, we suggest the place and time. No chatting first, just meet.'],
+              ['01', 'Sign up', 'Join with your student email from any Munich university or art school – or with an invite from a friend who’s already in.'],
+              ['02', 'Tell us about you', 'A one-minute questionnaire. Share more, get better matches.'],
+              ['03', 'The Thursday drop', 'Every Thursday at 7 pm you get one match – and why you two might click. Then you both say yes or no.'],
+              ['04', 'Go on a date', 'Share when you’re free, we suggest the place and time. No chatting first, just meet.'],
             ].map(([n, h, p]) => (
               <div key={n} className="step">
                 <div className="step-no">{n}</div>
@@ -330,6 +353,30 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
           <p className="how-note" style={{ margin: '96px 0 0', maxWidth: 680, fontFamily: 'var(--f-serif)', fontStyle: 'italic', fontSize: 28, lineHeight: '36px' }}>
             Filum is open to every student in Munich – just sign up with your student email. Not studying? Every member can invite two friends.
           </p>
+        </div>
+      </section>
+
+      {/* Why real dates */}
+      <section id="why" className="wrap why">
+        <h2 className="h2 reveal">Why real dates, <span className="serif-i">not another app.</span></h2>
+        <div className="why-grid">
+          <p>No swiping, no small talk, no ghosting, no endless chats – the things that make dating apps tiring are exactly what Filum leaves out.</p>
+          <p>One match a week means one person who gets your full attention, chosen for your values, your humour and what you’re looking for – not for how fast you swipe.</p>
+          <p>Matches are suggested by an algorithm that compares your answers. You always decide yourself whether you want to meet someone.</p>
+          <p>And when you both say yes, there’s no chat to keep alive: we suggest a place and time, and you meet in person in Munich.</p>
+        </div>
+      </section>
+
+      {/* FAQ – same list as the FAQPage JSON-LD */}
+      <section id="faq" className="wrap faq">
+        <h2 className="h2 reveal">Questions, <span className="serif-i">answered.</span></h2>
+        <div className="faq-list">
+          {FAQ.map(({ q, a }) => (
+            <details key={q} className="faq-item">
+              <summary>{q}</summary>
+              <p>{a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
@@ -353,6 +400,15 @@ export default function Landing({ member = null, waiting = null }: { member?: { 
             <WaitlistForm />
           </>
         )}
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="wrap contact">
+        <h2 className="h3">Get in touch</h2>
+        <p>
+          Questions about Filum, your account or your data? Write to us at <a href={`mailto:${SITE.email}`}>{SITE.email}</a> or find us on
+          Instagram at <a href={SITE.sameAs[0]}>{SITE.instagram}</a>. Filum is a free, privately run project from students for students in Munich.
+        </p>
       </section>
 
       {/* Footer */}
